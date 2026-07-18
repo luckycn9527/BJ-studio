@@ -1,0 +1,20 @@
+# Local tooling and secrets
+.agents/
+.env
+.env.*
+!.env.example
+
+# Temporary remote inspection
+.remote-inspect/
+
+# Document and visual QA output
+qa_ai_visual_brief/
+qa_ai_visual_plan/
+prototype/audit-*.png
+prototype/qa-*.png
+
+# Runtime caches
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db

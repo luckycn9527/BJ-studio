@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0f0d" />
+  <title>FLY / KID AI Studio</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="主导航">
+      <div class="brand-lockup">
+        <div class="brand-mark"><span>F</span></div>
+        <div>
+          <p class="brand-name">FLY / KID</p>
+          <p class="brand-caption">AI VISUAL STUDIO</p>
+        </div>
+      </div>
+
+      <div class="workspace-switcher" title="切换工作空间" data-action="workspace-menu">
+        <div class="workspace-avatar">S</div>
+        <div class="workspace-copy">
+          <span class="eyebrow">当前工作空间</span>
+          <strong>雪中飞 KID</strong>
+        </div>
+        <i data-lucide="chevrons-up-down" class="icon icon-muted"></i>
+      </div>
+
+      <nav class="nav-groups">
+        <div class="nav-group">
+          <span class="nav-label">生产中心</span>
+          <button class="nav-item is-active" data-view="dashboard"><i data-lucide="layout-dashboard"></i><span>工作台</span></button>
+          <button class="nav-item" data-view="tasks"><i data-lucide="list-checks"></i><span>任务中心</span><span class="nav-count" id="task-nav-count">8</span></button>
+          <button class="nav-item" data-view="create"><i data-lucide="wand-sparkles"></i><span>新建任务</span></button>
+          <button class="nav-item" data-view="review"><i data-lucide="scan-eye"></i><span>审核中心</span><span class="nav-count" id="review-nav-count">4</span></button>
+        </div>
+        <div class="nav-group">
+          <span class="nav-label">资产库</span>
+          <button class="nav-item" data-view="assets"><i data-lucide="archive"></i><span>成品资产</span></button>
+          <button class="nav-item" data-view="templates"><i data-lucide="layers-3"></i><span>模板中心</span></button>
+          <button class="nav-item" data-view="brand"><i data-lucide="palette"></i><span>品牌规范</span></button>
+        </div>
+        <div class="nav-group">
+          <span class="nav-label">治理</span>
+          <button class="nav-item" data-view="analytics"><i data-lucide="chart-no-axes-combined"></i><span>数据看板</span></button>
+          <a class="nav-item" href="./admin.html" title="打开独立管理后台"><i data-lucide="shield-cog"></i><span>管理后台</span><i data-lucide="external-link" class="nav-external"></i></a>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="usage-card">
+          <div class="usage-head"><span>本月 AI 用量</span><span>68%</span></div>
+          <div class="usage-track"><span style="width:68%"></span></div>
+          <p>剩余 12,480 次生成</p>
+        </div>
+        <button class="user-row" title="打开个人菜单" data-action="user-menu">
+          <div class="user-avatar">林</div>
+          <div class="user-copy"><strong>林知夏</strong><span>视觉审核员</span></div>
+          <i data-lucide="more-horizontal" class="icon icon-muted"></i>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main-shell">
+      <header class="topbar">
+        <div class="breadcrumbs"><span>雪中飞 KID</span><i data-lucide="chevron-right"></i><strong id="breadcrumb-current">工作台</strong></div>
+        <div class="topbar-actions">
+          <label class="global-search"><i data-lucide="search"></i><input id="global-search" type="search" placeholder="搜索任务、SKU、模板" /></label>
+          <button class="icon-button" title="查看通知" aria-label="查看通知" data-action="notifications"><i data-lucide="bell"></i><span class="notification-dot"></span></button>
+          <button class="help-button" title="查看帮助" data-action="help"><i data-lucide="circle-help"></i></button>
+          <div class="topbar-divider"></div>
+          <div class="top-user"><span>林知夏</span><div class="user-avatar small">林</div></div>
+        </div>
+      </header>
+
+      <div id="view-root" class="view-root"></div>
+    </main>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="./lucide.min.js"></script>
+  <script src="./demo-store.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
