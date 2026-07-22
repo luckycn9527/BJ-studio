@@ -224,6 +224,7 @@ const sharedInterfaceActions = new Set([
   'asset-filter',
   'toggle-grid',
   'reset-asset-filters',
+  'brand-product-category',
   'reset-brand-product-search',
   'asset-detail',
   'locate-asset-task',
@@ -641,6 +642,7 @@ let state = {
   assetView: 'grid',
   assetLibrary: 'deliveries',
   brandProductSearch: '',
+  brandProductCategory: '全部类型',
   assetQuick: '全部成品',
   assetChannel: '全部渠道',
   assetDelivery: '全部交付状态',
@@ -1359,7 +1361,11 @@ function renderAssetLibraryTabs() {
 
 function getFilteredBrandProducts() {
   const term = state.brandProductSearch.trim().toLowerCase();
-  return availableBrandProducts().filter(product => !term || `${product.name} ${product.sku} ${product.color} ${product.category} ${product.season}`.toLowerCase().includes(term));
+  return availableBrandProducts().filter(product => {
+    const matchesCategory = state.brandProductCategory === '全部类型' || (product.category || '未分类') === state.brandProductCategory;
+    const matchesSearch = !term || `${product.name} ${product.sku} ${product.color} ${product.category} ${product.season}`.toLowerCase().includes(term);
+    return matchesCategory && matchesSearch;
+  });
 }
 
 function brandProductCard(product) {
@@ -1368,12 +1374,24 @@ function brandProductCard(product) {
 }
 
 function renderBrandProductLibrary() {
+  const availableProducts = availableBrandProducts();
+  const categories = [...new Set(availableProducts.map(product => product.category || '未分类'))];
+  const preferredCategories = ['儿童上装', '儿童下装', '儿童马甲', '儿童配件'];
+  const sortedCategories = [
+    ...preferredCategories.filter(category => categories.includes(category)),
+    ...categories.filter(category => !preferredCategories.includes(category)).sort((a, b) => a.localeCompare(b, 'zh-CN'))
+  ];
+  if (state.brandProductCategory !== '全部类型' && !sortedCategories.includes(state.brandProductCategory)) state.brandProductCategory = '全部类型';
   const products = getFilteredBrandProducts();
+  const term = state.brandProductSearch.trim().toLowerCase();
+  const matchingSearchProducts = availableProducts.filter(product => !term || `${product.name} ${product.sku} ${product.color} ${product.category} ${product.season}`.toLowerCase().includes(term));
+  const categoryLabel = category => category === '全部类型' || category === '未分类' ? category : category.replace(/^儿童/, '');
   root.innerHTML = `
     ${pageHeader('单品与成品', '从单品库查看真实源图，或追溯已生成的渠道交付成品', `<button class="btn btn-primary" data-action="open-create"><i data-lucide="plus"></i>新建任务</button>`)}
     ${renderAssetLibraryTabs()}
     <div class="brand-product-toolbar"><div><h2>可选品牌单品</h2><p>单品、SKU、商品属性和真实性源图由后台统一配置。</p></div><label class="compact-search"><i data-lucide="search"></i><input id="brand-product-search" type="search" value="${escapeHtml(state.brandProductSearch)}" placeholder="搜索商品、SKU、颜色或品类" /></label></div>
-    ${products.length ? `<div class="brand-product-grid">${products.map(brandProductCard).join('')}</div>` : `<div class="empty-panel"><div><span class="empty-icon"><i data-lucide="package-x"></i></span><h2>没有匹配的品牌单品</h2><p>请清除搜索，或由管理员在后台新增并启用单品。</p><button class="btn" data-action="reset-brand-product-search"><i data-lucide="rotate-ccw"></i>清除搜索</button></div></div>`}`;
+    <div class="brand-product-filter-row"><div class="brand-product-type-tabs" role="tablist" aria-label="按单品类型筛选">${['全部类型', ...sortedCategories].map(category => { const count = category === '全部类型' ? matchingSearchProducts.length : matchingSearchProducts.filter(product => (product.category || '未分类') === category).length; const isActive = state.brandProductCategory === category; return `<button class="brand-product-type ${isActive ? 'is-active' : ''}" type="button" role="tab" aria-selected="${isActive}" data-action="brand-product-category" data-category="${escapeHtml(category)}"><span>${escapeHtml(categoryLabel(category))}</span><strong>${count}</strong></button>`; }).join('')}</div><span class="brand-product-filter-note">按类型快速定位适合本次生成的单品</span></div>
+    ${products.length ? `<div class="brand-product-grid">${products.map(brandProductCard).join('')}</div>` : `<div class="empty-panel"><div><span class="empty-icon"><i data-lucide="package-x"></i></span><h2>没有匹配的品牌单品</h2><p>请调整类型或搜索条件，或由管理员在后台新增并启用单品。</p><button class="btn" data-action="reset-brand-product-search"><i data-lucide="rotate-ccw"></i>重置筛选</button></div></div>`}`;
 }
 
 function renderAssets() {
@@ -2293,6 +2311,7 @@ document.addEventListener('click', event => {
     return showToast('已清空上传原图', 'trash-2');
   }
   if (action === 'asset-library') { state.assetLibrary = actionTarget.dataset.library || 'deliveries'; return render(); }
+  if (action === 'brand-product-category') { state.brandProductCategory = actionTarget.dataset.category || '全部类型'; return render(); }
   if (action === 'use-brand-product') {
     const product = productCatalog.find(item => item.id === actionTarget.dataset.id);
     if (!product || product.status !== '已启用') return showToast('该单品暂未在生产端启用', 'shield-alert');
@@ -2577,7 +2596,7 @@ document.addEventListener('click', event => {
   if (action === 'asset-detail') return openAssetDrawer(actionTarget.dataset.id);
   if (action === 'toggle-grid') { state.assetView = state.assetView === 'grid' ? 'list' : 'grid'; render(); return showToast(`已切换为${state.assetView === 'grid' ? '网格' : '列表'}视图`, 'layout-grid'); }
   if (action === 'reset-asset-filters') { Object.assign(state, { assetQuick: '全部成品', assetFilter: '全部类型', assetChannel: '全部渠道', assetDelivery: '全部交付状态', assetSearch: '', assetSort: '最近更新' }); return render(); }
-  if (action === 'reset-brand-product-search') { state.brandProductSearch = ''; return render(); }
+  if (action === 'reset-brand-product-search') { state.brandProductSearch = ''; state.brandProductCategory = '全部类型'; return render(); }
   if (action === 'template-filter') { state.templateFilter = actionTarget.dataset.filter; return render(); }
   if (action === 'reset-template-filters') { Object.assign(state, { templateFilter: '全部模板', templateType: '全部图片类型' }); return render(); }
   if (action === 'new-template') return openTemplateModal();

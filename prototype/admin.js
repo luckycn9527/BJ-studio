@@ -210,6 +210,7 @@ const adminState = {
   channelFilter: '全部状态',
   selectedWorkflow: 'flow-white',
   templateFilter: '全部状态',
+  brandProductCategory: '全部类型',
   brandProductFilter: '全部状态',
   logFilter: '全部模块'
 };
@@ -344,21 +345,41 @@ function renderAdminBrand() {
 
 function renderAdminBrandProducts() {
   const filters = ['全部状态', '已启用', '草稿', '已停用'];
-  const shown = adminState.brandProductFilter === '全部状态'
-    ? adminBrandProducts
-    : adminBrandProducts.filter(product => product.status === adminState.brandProductFilter);
+  const preferredCategories = ['儿童上装', '儿童下装', '儿童马甲', '儿童配件'];
+  const availableCategories = [...new Set(adminBrandProducts.map(product => product.category || '未分类'))];
+  const categories = [
+    ...preferredCategories.filter(category => availableCategories.includes(category)),
+    ...availableCategories.filter(category => !preferredCategories.includes(category)).sort((a, b) => a.localeCompare(b, 'zh-CN'))
+  ];
+  if (adminState.brandProductCategory !== '全部类型' && !categories.includes(adminState.brandProductCategory)) {
+    adminState.brandProductCategory = '全部类型';
+  }
+  const productsInStatus = adminBrandProducts.filter(product => adminState.brandProductFilter === '全部状态' || product.status === adminState.brandProductFilter);
+  const shown = productsInStatus.filter(product => adminState.brandProductCategory === '全部类型' || (product.category || '未分类') === adminState.brandProductCategory);
+  const categoryLabel = category => category === '全部类型' || category === '未分类' ? category : category.replace(/^儿童/, '');
+  const activeCategoryLabel = categoryLabel(adminState.brandProductCategory);
+  const activeStatusLabel = adminState.brandProductFilter;
   const enabled = adminBrandProducts.filter(product => product.status === '已启用');
-  const categories = new Set(adminBrandProducts.map(product => product.category).filter(Boolean));
   adminRoot.innerHTML = `
     ${adminPageHeader('品牌资产库', '维护可用于 AI 生成的商品单品、SKU 与已确认源图；已启用单品会同步到生产端', `<button class="btn" data-admin-action="brand-product-import"><i data-lucide="upload"></i>导入单品</button><button class="btn btn-primary" data-admin-action="new-brand-product"><i data-lucide="package-plus"></i>新增单品</button>`)}
     <section class="admin-metric-grid brand-product-metrics">
       ${adminMetric('已启用单品', `${enabled.length}`, 'circle-check', '生产端可选择')}
       ${adminMetric('SKU 总数', `${adminBrandProducts.length}`, 'barcode', '每个 SKU 绑定商品源图')}
-      ${adminMetric('商品品类', `${categories.size}`, 'tags', '后台统一维护')}
+      ${adminMetric('商品类型', `${categories.length}`, 'tags', '后台统一维护')}
       ${adminMetric('待完善源图', `${adminBrandProducts.filter(product => !product.image).length}`, 'image-off', '需要补充正面源图', adminBrandProducts.some(product => !product.image) ? 'is-warning' : '')}
     </section>
-    <div class="admin-toolbar"><div class="segmented">${filters.map(filter => `<button class="segment ${adminState.brandProductFilter === filter ? 'is-active' : ''}" data-admin-action="brand-product-filter" data-filter="${filter}">${filter}</button>`).join('')}</div><span class="admin-toolbar-note">单品保存后即时同步到生产端商品选择器</span></div>
-    ${adminPanel('单品列表', `显示 ${shown.length} / ${adminBrandProducts.length} 个品牌单品`, shown.length ? `<div class="admin-brand-product-grid">${shown.map(product => `<article class="admin-brand-product-card"><div class="admin-brand-product-image"><img src="${product.image || adminImages.knitTop}" alt="${product.name} 商品源图" />${adminStatus(product.status)}</div><div class="admin-brand-product-body"><strong>${product.name}</strong><span>${product.sku}</span><small>${product.color || '未设置颜色'} · ${product.category || '未设置品类'} · ${product.season || '未设置季节'}</small><footer><span><i data-lucide="image"></i>${product.sourceIds?.length || 0} 张源图 · ${product.updated}</span><div><button class="admin-row-btn" data-admin-action="toggle-brand-product" data-id="${product.id}" title="${product.status === '已启用' ? '停用单品' : '启用单品'}"><i data-lucide="power"></i></button><button class="admin-row-btn" data-admin-action="edit-brand-product" data-id="${product.id}" title="编辑单品"><i data-lucide="pencil"></i></button></div></footer></div></article>`).join('')}</div>` : `<div class="admin-empty-state"><i data-lucide="package-x"></i><strong>没有匹配的品牌单品</strong><span>切换筛选条件，或新增一个可用单品。</span></div>`)}`;
+    <section class="admin-product-filters" aria-label="品牌单品筛选">
+      <div class="admin-product-filter-heading"><div><strong>按单品类型查看</strong><span>先选择类型，再按生产端状态细分</span></div><span>共 ${adminBrandProducts.length} 个单品</span></div>
+      <div class="admin-product-category-tabs" role="tablist" aria-label="按单品类型筛选">
+        ${['全部类型', ...categories].map(category => {
+          const count = category === '全部类型' ? productsInStatus.length : productsInStatus.filter(product => (product.category || '未分类') === category).length;
+          const isActive = adminState.brandProductCategory === category;
+          return `<button class="admin-product-category ${isActive ? 'is-active' : ''}" type="button" role="tab" aria-selected="${isActive}" data-admin-action="brand-product-category" data-category="${category}"><span>${categoryLabel(category)}</span><strong>${count}</strong></button>`;
+        }).join('')}
+      </div>
+      <div class="admin-toolbar"><div class="segmented" aria-label="按状态筛选">${filters.map(filter => `<button class="segment ${adminState.brandProductFilter === filter ? 'is-active' : ''}" data-admin-action="brand-product-filter" data-filter="${filter}">${filter}</button>`).join('')}</div><span class="admin-toolbar-note">单品保存后即时同步到生产端商品选择器</span></div>
+    </section>
+    ${adminPanel('单品列表', `${activeCategoryLabel}，${activeStatusLabel}，显示 ${shown.length} / ${adminBrandProducts.length} 个品牌单品`, shown.length ? `<div class="admin-brand-product-grid">${shown.map(product => `<article class="admin-brand-product-card"><div class="admin-brand-product-image"><img src="${product.image || adminImages.knitTop}" alt="${product.name} 商品源图" />${adminStatus(product.status)}</div><div class="admin-brand-product-body"><strong>${product.name}</strong><span>${product.sku}</span><small>${product.color || '未设置颜色'} · ${product.category || '未设置类型'} · ${product.season || '未设置季节'}</small><footer><span><i data-lucide="image"></i>${product.sourceIds?.length || 0} 张源图 · ${product.updated}</span><div><button class="admin-row-btn" data-admin-action="toggle-brand-product" data-id="${product.id}" title="${product.status === '已启用' ? '停用单品' : '启用单品'}"><i data-lucide="power"></i></button><button class="admin-row-btn" data-admin-action="edit-brand-product" data-id="${product.id}" title="编辑单品"><i data-lucide="pencil"></i></button></div></footer></div></article>`).join('')}</div>` : `<div class="admin-empty-state"><i data-lucide="package-x"></i><strong>当前类型和状态下没有单品</strong><span>可以切换筛选条件，或恢复查看全部单品。</span><button class="btn btn-sm" data-admin-action="brand-product-reset-filters"><i data-lucide="rotate-ccw"></i>重置筛选</button></div>`)}`;
 }
 
 function renderAdminTemplates() {
@@ -576,7 +597,9 @@ document.addEventListener('click', event => {
   if (action === 'member-role') { adminState.memberRole = target.dataset.role; return setAdminView('members'); }
   if (action === 'channel-filter') { adminState.channelFilter = target.dataset.filter; return renderAdmin(); }
   if (action === 'template-filter') { adminState.templateFilter = target.dataset.filter; return renderAdmin(); }
+  if (action === 'brand-product-category') { adminState.brandProductCategory = target.dataset.category || '全部类型'; return renderAdmin(); }
   if (action === 'brand-product-filter') { adminState.brandProductFilter = target.dataset.filter; return renderAdmin(); }
+  if (action === 'brand-product-reset-filters') { adminState.brandProductCategory = '全部类型'; adminState.brandProductFilter = '全部状态'; return renderAdmin(); }
   if (action === 'select-workflow') { adminState.selectedWorkflow = target.dataset.id; return renderAdmin(); }
   if (action === 'invite-member') return openMemberModal();
   if (action === 'edit-member') return openMemberModal(target.dataset.id);
