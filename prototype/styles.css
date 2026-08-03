@@ -835,6 +835,32 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .tryon-shot-list { display: flex; flex-wrap: wrap; gap: 5px; }
 .tryon-shot-list i { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); background: #101611; font-size: 8px; font-style: normal; }
 .tryon-shot-list em { width: 15px; height: 15px; display: grid; place-items: center; border-radius: 50%; color: var(--accent); background: #202a1f; font-size: 7px; font-style: normal; }
+.tryon-free-config { display: grid; gap: 12px; margin-top: 12px; padding: 13px; border: 1px solid #5a7445; border-radius: 11px; background: linear-gradient(145deg, #152016, #0d140f); }
+.tryon-free-config > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.tryon-free-config > header > div { display: grid; gap: 4px; }
+.tryon-free-config > header small { color: var(--accent); font-size: 8px; letter-spacing: .04em; }
+.tryon-free-config > header strong { font-size: 11px; }
+.tryon-free-config > header p { max-width: 720px; color: var(--muted); font-size: 8px; line-height: 1.55; }
+.tryon-free-config > header > b { flex: 0 0 auto; padding: 5px 8px; border-radius: 999px; color: #0c100c; background: var(--accent); font-size: 8px; }
+.tryon-free-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 10px; border: 1px solid #34432f; border-radius: 9px; background: rgba(4, 8, 5, .38); }
+.tryon-free-toolbar label { display: grid; gap: 6px; }
+.tryon-free-toolbar label > span { color: var(--muted); font-size: 8px; }
+.tryon-free-pose-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.tryon-free-pose-option { position: relative; min-width: 0; cursor: pointer; }
+.tryon-free-pose-option > input { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.tryon-free-pose-option > span { position: relative; height: 100%; display: grid; grid-template-columns: 48px minmax(0, 1fr) 18px; gap: 8px; align-items: center; padding: 7px; border: 1px solid var(--line); border-radius: 9px; background: #0b110d; transition: border-color .18s ease, background .18s ease, transform .18s ease; }
+.tryon-free-pose-option:hover > span { border-color: var(--line-strong); background: #151d16; }
+.tryon-free-pose-option:active > span { transform: scale(.99); }
+.tryon-free-pose-option > input:checked + span { border-color: var(--accent); background: #1a251a; box-shadow: inset 0 0 0 1px rgba(185, 248, 76, .16); }
+.tryon-free-pose-option > input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tryon-free-pose-option img { width: 48px; height: 58px; border-radius: 7px; object-fit: cover; object-position: center top; background: #d9ddd7; }
+.tryon-free-pose-option > span > span { min-width: 0; display: grid; gap: 3px; }
+.tryon-free-pose-option small { overflow: hidden; color: var(--accent); font-size: 7px; text-overflow: ellipsis; white-space: nowrap; }
+.tryon-free-pose-option strong { overflow: hidden; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.tryon-free-pose-option em { overflow: hidden; color: var(--muted-2); font-size: 7px; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
+.tryon-free-pose-option svg { width: 16px; height: 16px; padding: 3px; border: 1px solid var(--line); border-radius: 50%; color: transparent; }
+.tryon-free-pose-option > input:checked + span svg { border-color: var(--accent); color: #0c100c; background: var(--accent); }
+.tryon-free-pose-option > input:disabled { cursor: not-allowed; }
 .tryon-zipper-lock { min-height: 42px; display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid #405637; border-radius: 8px; background: #182218; }
 .tryon-zipper-lock > svg { width: 17px; color: var(--accent); }
 .tryon-zipper-lock span { display: grid; gap: 2px; }
@@ -2000,6 +2026,7 @@ html, body, .app-shell, .main-shell { background: var(--bg); }
 
 @media (max-width: 520px) {
   .tryon-shot-set-grid, .white-view-set-grid { grid-template-columns: 1fr; }
+  .tryon-free-toolbar, .tryon-free-pose-grid { grid-template-columns: 1fr; }
   .visual-standard-checklist { grid-template-columns: 1fr; }
   .create-mode-lock {
     display: grid;

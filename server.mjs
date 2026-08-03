@@ -495,8 +495,8 @@ function buildPrompt(mode, body, uploaded) {
   const poseReferenceIndex = indexesForRole('pose')[0] || 0;
   const continuityReferenceIndex = indexesForRole('continuity')[0] || 0;
   const hasLockedThreeViews = productReferenceIndexes.length >= 3 && Array.isArray(body.tryonReferenceLabels) && body.tryonReferenceLabels.length >= 3;
-  const shotSetId = ['closed', 'open', 'open-half'].includes(String(body.tryonShotSet || '')) ? String(body.tryonShotSet) : 'closed';
-  const shotSetLabel = ({ open: '敞开全身套组', 'open-half': '敞开半身套组', closed: '拉链套组' })[shotSetId];
+  const shotSetId = ['closed', 'open', 'open-half', 'free'].includes(String(body.tryonShotSet || '')) ? String(body.tryonShotSet) : 'closed';
+  const shotSetLabel = ({ open: '敞开全身套组', 'open-half': '敞开半身套组', closed: '拉链套组', free: '自由动作组' })[shotSetId];
   const shotLabel = String(body.tryonShotLabel || '上身效果').trim().slice(0, 120);
   const shotPrompt = String(body.tryonShotPrompt || '').trim().slice(0, 1200);
   const framing = body.tryonFraming === 'half' ? 'half' : 'full';

@@ -1354,6 +1354,33 @@ const TRYON_ZIPPER_OPTIONS = [
   { id: 'closed', label: '拉链拉上', prompt: '商品原本有拉链时，将原有拉链完整拉至领口或参考图允许的最高位置；只允许改变拉头位置和门襟开合，不得改变拉链结构、衣服版型、领型或新增部件。商品原本没有拉链时保持原结构，绝对不得新增拉链。' },
   { id: 'open', label: '拉链完全敞开', prompt: '最高优先级编辑指令：商品原本有拉链时，必须把拉头移动到最底端，拉链从领口到下摆完全解开，左右门襟明显、自然地分离，拉链牙不得咬合，模特内搭应从敞开的前襟区域清楚可见。原图中的闭合状态仅用于识别拉链结构，不得复制到结果图。只允许改变开合状态，不得删除拉链、改变版型或虚构夸张内里。商品原本没有拉链时保持原结构，绝对不得新增拉链。输出前检查：只要拉头不在底端、门襟仍闭合或拉链牙仍咬合，都必须重新生成。' }
 ];
+const TRYON_FREE_POSE_OPTIONS = [
+  {
+    id: 'free-walk',
+    label: '自然走姿',
+    poseId: 'pose-walk-controlled',
+    prompt: '全身自然走姿，步幅轻缓克制，身体重心与摆臂真实，从头顶到鞋底完整入镜；动作松弛但商品正面、门襟、口袋、袖型和下摆仍清楚可见，不得用手臂或腿遮挡商品。'
+  },
+  {
+    id: 'free-turn',
+    label: '自然转身',
+    poseId: 'pose-step-turn',
+    prompt: '全身自然转身动作，以轻微三分之四角度展示侧面轮廓，转体幅度克制，关节与重心真实；头顶到鞋底完整入镜，商品肩线、侧缝、衣长和下摆不得被遮挡。'
+  },
+  {
+    id: 'free-hand-lift',
+    label: '轻抬手',
+    poseId: 'pose-sleeve-readability',
+    prompt: '全身自然站立并轻抬一只手，动作只用于展示袖型、袖口与活动松量；手臂不得抬过肩、不得遮挡脸部、门襟、拉链、口袋或商品主体，姿态保持儿童自然感。'
+  },
+  {
+    id: 'free-pause',
+    label: '自然停步',
+    poseId: 'pose-contrapposto-kid',
+    prompt: '全身自然停步，重心轻微落在一侧，双腿与双臂放松，保持真实儿童站姿；不得摆出成人化时尚姿态，商品正面轮廓、门襟、口袋、袖型与下摆完整可读。'
+  }
+];
+const TRYON_FREE_DEFAULT_COUNT = TRYON_FREE_POSE_OPTIONS.length;
 const TRYON_SHOT_SETS = [
   {
     id: 'closed',
@@ -1394,6 +1421,13 @@ const TRYON_SHOT_SETS = [
       { id: 'open-half-45', label: '正侧半身 45°·敞开', framing: 'half', hoodWear: 'down', poseId: 'pose-45-silhouette', prompt: '正侧 45 度半身构图，画面从头顶到大腿中部，拉链完全敞开，完整展示领口、肩线、门襟、口袋、侧面厚度和下摆。帽子保持放下。' },
       { id: 'open-half-back', label: '背侧半身·敞开', framing: 'half', hoodWear: 'down', poseId: 'pose-back-three-quarter', prompt: '背侧半身构图，画面从头顶到大腿中部，身体保持明确背侧方向，完整展示后背绗线、帽型或领型、侧面厚度和下摆，不得裁成背部特写。' }
     ]
+  },
+  {
+    id: 'free',
+    label: '自由动作组',
+    zipper: 'preserve',
+    note: '按 LOOK 视觉规范自动编排，可选择数量并替换动作',
+    shots: []
   }
 ];
 const KIE_ASPECT_RATIOS = ['1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9', 'auto'];
@@ -1434,11 +1468,88 @@ function tryonShotSet(id) {
   return TRYON_SHOT_SETS.find(item => item.id === id) || TRYON_SHOT_SETS[0];
 }
 
+function normalizedTryonFreePoseCount(value) {
+  return Math.min(TRYON_FREE_POSE_OPTIONS.length, Math.max(1, Number(value) || TRYON_FREE_DEFAULT_COUNT));
+}
+
+function normalizedTryonFreePoseIds(ids, count = TRYON_FREE_DEFAULT_COUNT) {
+  const allowedIds = new Set(TRYON_FREE_POSE_OPTIONS.map(item => item.id));
+  const selected = [...new Set(Array.isArray(ids) ? ids.filter(id => allowedIds.has(id)) : [])];
+  TRYON_FREE_POSE_OPTIONS.forEach(item => {
+    if (selected.length < count && !selected.includes(item.id)) selected.push(item.id);
+  });
+  return selected.slice(0, count);
+}
+
+function selectedTryonFreePoseCount(task = activeCreateTask(), useCurrentInputs = true) {
+  const current = useCurrentInputs ? document.getElementById('task-tryon-free-count')?.value : '';
+  const draftTaskId = task?.id || 'new';
+  const draftValue = state.tryonShotSetDraftTaskId === draftTaskId ? state.tryonFreePoseCount : '';
+  return normalizedTryonFreePoseCount(current || draftValue || task?.tryonFreePoseCount || state.tryonFreePoseCount);
+}
+
+function selectedTryonFreePoseIds(task = activeCreateTask(), useCurrentInputs = true) {
+  const count = selectedTryonFreePoseCount(task, useCurrentInputs);
+  const current = useCurrentInputs
+    ? [...document.querySelectorAll('input[name="task-tryon-free-pose"]:checked')].map(input => input.value)
+    : [];
+  const draftTaskId = task?.id || 'new';
+  const draftValue = state.tryonShotSetDraftTaskId === draftTaskId ? state.tryonFreePoseIds : [];
+  const storedOrder = draftValue?.length ? draftValue : task?.tryonFreePoseIds || state.tryonFreePoseIds;
+  const currentSet = new Set(current);
+  const orderedCurrent = current.length
+    ? [...storedOrder.filter(id => currentSet.has(id)), ...current.filter(id => !storedOrder.includes(id))]
+    : storedOrder;
+  return normalizedTryonFreePoseIds(orderedCurrent, count);
+}
+
+function selectedTryonFreeZipper(task = activeCreateTask(), useCurrentInputs = true) {
+  const current = useCurrentInputs ? document.getElementById('task-tryon-free-zipper')?.value : '';
+  const draftTaskId = task?.id || 'new';
+  const draftValue = state.tryonShotSetDraftTaskId === draftTaskId ? state.tryonFreeZipper : '';
+  const taskValue = task?.tryonShotSet === 'free' ? task.tryonZipper : '';
+  const requested = current || draftValue || taskValue || state.tryonFreeZipper || 'preserve';
+  return TRYON_ZIPPER_OPTIONS.some(item => item.id === requested) ? requested : 'preserve';
+}
+
+function buildTryonFreeShotSet(task = activeCreateTask(), useCurrentInputs = true, source = {}) {
+  const base = tryonShotSet('free');
+  const count = normalizedTryonFreePoseCount(source.count || selectedTryonFreePoseCount(task, useCurrentInputs));
+  const poseIds = normalizedTryonFreePoseIds(source.poseIds || selectedTryonFreePoseIds(task, useCurrentInputs), count);
+  const zipper = source.zipper || selectedTryonFreeZipper(task, useCurrentInputs);
+  return {
+    ...base,
+    zipper,
+    shots: poseIds.map((id, index) => {
+      const pose = TRYON_FREE_POSE_OPTIONS.find(item => item.id === id) || TRYON_FREE_POSE_OPTIONS[index];
+      return {
+        id: `free-${String(index + 1).padStart(2, '0')}-${pose.id.replace(/^free-/, '')}`,
+        label: pose.label,
+        framing: 'full',
+        hoodWear: 'down',
+        poseId: pose.poseId,
+        prompt: `${pose.prompt} 帽子保持放下。自由动作必须服务于商品展示，避免跳跃过大、夸张挥手、成人化姿态或遮挡商品。`
+      };
+    })
+  };
+}
+
+function resolvedTryonShotSet(task) {
+  const set = tryonShotSet(task?.tryonShotSet || 'closed');
+  if (set.id !== 'free') return set;
+  return buildTryonFreeShotSet(task, false, {
+    count: task?.tryonFreePoseCount,
+    poseIds: task?.tryonFreePoseIds,
+    zipper: task?.tryonZipper || 'preserve'
+  });
+}
+
 function selectedTryonShotSet(task = activeCreateTask(), useCurrentInputs = true) {
   const selected = useCurrentInputs ? document.querySelector('input[name="task-tryon-shot-set"]:checked')?.value : '';
   const draftTaskId = task?.id || 'new';
   const draftSelection = state.tryonShotSetDraftTaskId === draftTaskId ? state.tryonShotSet : '';
-  return tryonShotSet(selected || draftSelection || task?.tryonShotSet || state.tryonShotSet || 'closed');
+  const set = tryonShotSet(selected || draftSelection || task?.tryonShotSet || state.tryonShotSet || 'closed');
+  return set.id === 'free' ? buildTryonFreeShotSet(task, useCurrentInputs) : set;
 }
 
 function selectedTryonPresentation(task = activeCreateTask(), useCurrentInputs = true) {
@@ -1447,7 +1558,7 @@ function selectedTryonPresentation(task = activeCreateTask(), useCurrentInputs =
   return {
     fit: tryonOption(TRYON_FIT_OPTIONS, currentValue('task-tryon-fit') || task?.tryonFit || state.tryonFit, 'regular'),
     length: tryonOption(TRYON_LENGTH_OPTIONS, currentValue('task-tryon-length') || task?.tryonLength || state.tryonLength, 'regular'),
-    zipper: tryonOption(TRYON_ZIPPER_OPTIONS, shotSet.zipper, 'closed'),
+    zipper: tryonOption(TRYON_ZIPPER_OPTIONS, shotSet.zipper, shotSet.id === 'free' ? 'preserve' : 'closed'),
     expression: tryonOption(TRYON_EXPRESSION_OPTIONS, currentValue('task-tryon-expression') || task?.tryonExpression || state.tryonExpression, 'calm'),
     lighting: tryonOption(TRYON_LIGHTING_OPTIONS, currentValue('task-tryon-lighting') || task?.tryonLighting || state.tryonLighting, 'natural-balanced'),
     styling: tryonOption(TRYON_STYLING_OPTIONS, currentValue('task-tryon-styling') || task?.tryonStyling || state.tryonStyling, 'tonal-clean'),
@@ -1459,9 +1570,29 @@ function selectedTryonPresentation(task = activeCreateTask(), useCurrentInputs =
 function renderTryonShotSetPicker(task = activeCreateTask()) {
   const selected = selectedTryonShotSet(task, false);
   const generationLocked = task?.status === '生成中';
+  const freeCount = selectedTryonFreePoseCount(task, false);
+  const freePoseIds = selectedTryonFreePoseIds(task, false);
+  const freeZipper = selectedTryonFreeZipper(task, false);
+  const setCard = set => {
+    const displaySet = set.id === 'free' ? buildTryonFreeShotSet(task, false) : set;
+    return `<label class="tryon-shot-set-option ${generationLocked ? 'is-disabled' : ''}"><input type="radio" name="task-tryon-shot-set" value="${set.id}" ${set.id === selected.id ? 'checked' : ''} ${generationLocked ? 'disabled' : ''} /><span><span class="tryon-shot-set-head"><strong>${set.label}</strong><b>${displaySet.shots.length} 张</b></span><small>${set.note}</small><span class="tryon-shot-list">${displaySet.shots.map((shot, index) => `<i><em>${index + 1}</em>${escapeHtml(shot.label)}</i>`).join('')}</span></span></label>`;
+  };
+  const freeConfig = selected.id === 'free' ? `<div class="tryon-free-config">
+    <header><div><small>《雪中飞 LOOK 视觉规范 2026》</small><strong>规范推荐：走、转、轻抬手、自然停步</strong><p>先按推荐顺序自动编排；点击未选动作可替换当前最早动作。自由动作仍以商品为主角，禁止大幅跳跃和成人化姿态。</p></div><b>已选 ${freePoseIds.length} / ${freeCount}</b></header>
+    <div class="tryon-free-toolbar">
+      <label><span>生成数量</span><select id="task-tryon-free-count" ${generationLocked ? 'disabled' : ''}>${TRYON_FREE_POSE_OPTIONS.map((_, index) => `<option value="${index + 1}" ${index + 1 === freeCount ? 'selected' : ''}>${index + 1} 张</option>`).join('')}</select></label>
+      <label><span>拉链状态</span><select id="task-tryon-free-zipper" ${generationLocked ? 'disabled' : ''}>${TRYON_ZIPPER_OPTIONS.map(item => `<option value="${item.id}" ${item.id === freeZipper ? 'selected' : ''}>${item.label}</option>`).join('')}</select></label>
+    </div>
+    <div class="tryon-free-pose-grid">${TRYON_FREE_POSE_OPTIONS.map(item => {
+      const pose = poseItems.find(poseItem => poseItem.id === item.poseId);
+      const order = freePoseIds.indexOf(item.id);
+      return `<label class="tryon-free-pose-option"><input type="checkbox" name="task-tryon-free-pose" value="${item.id}" ${order >= 0 ? 'checked' : ''} ${generationLocked ? 'disabled' : ''} /><span><img src="${pose?.image || images.modelBoyStudioFront}" alt="${escapeHtml(item.label)}" /><span><small>规范推荐${order >= 0 ? ` · 动作 ${order + 1}` : ''}</small><strong>${escapeHtml(item.label)}</strong><em>${escapeHtml(pose?.type || '自然动态')}</em></span><i data-lucide="check"></i></span></label>`;
+    }).join('')}</div>
+  </div>` : '';
   return `<section class="tryon-shot-set-section full" aria-labelledby="tryon-shot-set-title">
     <div class="primary-asset-head"><span class="primary-asset-icon"><i data-lucide="camera"></i></span><div><h3 id="tryon-shot-set-title">选择拍摄套组</h3><p>${generationLocked ? '当前任务正在生成，套组已锁定；生成结束后再调整。' : '选择只会更新配置，不会自动生成；点击“开始生成”或“重新生成”后才会提交。'}</p></div></div>
-    <div class="tryon-shot-set-grid">${TRYON_SHOT_SETS.map(set => `<label class="tryon-shot-set-option ${generationLocked ? 'is-disabled' : ''}"><input type="radio" name="task-tryon-shot-set" value="${set.id}" ${set.id === selected.id ? 'checked' : ''} ${generationLocked ? 'disabled' : ''} /><span><span class="tryon-shot-set-head"><strong>${set.label}</strong><b>${set.shots.length} 张</b></span><small>${set.note}</small><span class="tryon-shot-list">${set.shots.map((shot, index) => `<i><em>${index + 1}</em>${escapeHtml(shot.label)}</i>`).join('')}</span></span></label>`).join('')}</div>
+    <div class="tryon-shot-set-grid">${TRYON_SHOT_SETS.map(setCard).join('')}</div>
+    ${freeConfig}
   </section>`;
 }
 
@@ -1784,6 +1915,9 @@ let state = {
   tryonLength: 'regular',
   tryonShotSet: 'closed',
   tryonShotSetDraftTaskId: '',
+  tryonFreePoseCount: TRYON_FREE_DEFAULT_COUNT,
+  tryonFreePoseIds: TRYON_FREE_POSE_OPTIONS.map(item => item.id),
+  tryonFreeZipper: 'preserve',
   tryonZipper: 'closed',
   tryonExpression: 'calm',
   tryonLighting: 'natural-balanced',
@@ -1802,6 +1936,9 @@ if (state.activeCreateTaskId && !state.createMode) {
 if (state.activeCreateTaskId) {
   const activeTask = activeCreateTask();
   state.tryonShotSet = activeTask?.tryonShotSet || state.tryonShotSet;
+  state.tryonFreePoseCount = normalizedTryonFreePoseCount(activeTask?.tryonFreePoseCount || state.tryonFreePoseCount);
+  state.tryonFreePoseIds = normalizedTryonFreePoseIds(activeTask?.tryonFreePoseIds || state.tryonFreePoseIds, state.tryonFreePoseCount);
+  state.tryonFreeZipper = activeTask?.tryonShotSet === 'free' ? activeTask.tryonZipper || 'preserve' : state.tryonFreeZipper;
   state.tryonZipper = activeTask?.tryonZipper || state.tryonZipper;
   state.tryonFit = activeTask?.tryonFit || state.tryonFit;
   state.tryonLength = activeTask?.tryonLength || state.tryonLength;
@@ -1852,7 +1989,7 @@ function renderKieApiStatus(mode, modelOverride = '', resolutionOverride = '') {
   const model = kieModelOption(modelOverride || selectedKieModelForMode(mode, currentTask));
   const selectedResolution = resolutionOverride || currentTask?.resolution || (model.id === 'nano-banana-pro' ? state.kieResolution || '2K' : 'default');
   const resolution = model.id === 'nano-banana-pro' ? ` · ${selectedResolution}` : '';
-  const tryonSet = tryonShotSet(currentTask?.tryonShotSet || state.tryonShotSet || 'closed');
+  const tryonSet = currentTask ? resolvedTryonShotSet(currentTask) : selectedTryonShotSet(null, false);
   const outputSummary = mode.id === 'white'
     ? '正侧背 3 张'
     : mode.id === 'tryon'
@@ -2336,13 +2473,20 @@ function renderCreateResultWorkspace(task, mode) {
   const isSingleRegenerating = task.status === '生成中'
     && Boolean(task.singleRegeneration)
     && retainedGroups.some(group => group.images?.length);
-  const draftTryonShotSet = task.type === '模特图'
-    && state.tryonShotSetDraftTaskId === task.id
-    && state.tryonShotSet !== (task.tryonShotSet || 'closed')
-      ? tryonShotSet(state.tryonShotSet)
+  const pendingTryonShotSet = task.type === '模特图' && state.tryonShotSetDraftTaskId === task.id
+    ? selectedTryonShotSet(task, false)
+    : null;
+  const freePoseDraftChanged = pendingTryonShotSet?.id === 'free' && (
+    Number(task.tryonFreePoseCount || 0) !== pendingTryonShotSet.shots.length
+    || JSON.stringify(task.tryonFreePoseIds || []) !== JSON.stringify(selectedTryonFreePoseIds(task, false))
+    || (task.tryonZipper || 'preserve') !== pendingTryonShotSet.zipper
+  );
+  const draftTryonShotSet = pendingTryonShotSet
+    && (pendingTryonShotSet.id !== (task.tryonShotSet || 'closed') || freePoseDraftChanged)
+      ? pendingTryonShotSet
       : null;
   const draftTryonNotice = draftTryonShotSet
-    ? `<div class="tryon-shot-set-draft-banner"><i data-lucide="settings-2"></i><span><strong>已选择${escapeHtml(draftTryonShotSet.label)}，尚未提交生成</strong><small>当前右侧仍显示上一次生成的旧图。只有点击“按新套组重新生成整套”后，才会从新的首张定妆图开始生成。</small></span><button class="btn btn-primary btn-sm" data-action="retry-task" data-id="${task.id}"><i data-lucide="rotate-ccw"></i>按新套组重新生成整套</button></div>`
+    ? `<div class="tryon-shot-set-draft-banner"><i data-lucide="settings-2"></i><span><strong>已调整${escapeHtml(draftTryonShotSet.label)}，尚未提交生成</strong><small>当前右侧仍显示上一次生成的旧图。只有点击“按新配置重新生成整套”后，才会从新的首张定妆图开始生成。</small></span><button class="btn btn-primary btn-sm" data-action="retry-task" data-id="${task.id}"><i data-lucide="rotate-ccw"></i>按新配置重新生成整套</button></div>`
     : '';
 
   if (task.status === '生成中' && !isSingleRegenerating) {
@@ -3439,6 +3583,8 @@ function createTaskFromForm(isQuick) {
     tryonLength: tryonPresentation?.length.id || '',
     tryonShotSet: tryonShotSetSelection?.id || '',
     tryonShotSetLabel: tryonShotSetSelection?.label || '',
+    tryonFreePoseCount: tryonShotSetSelection?.id === 'free' ? tryonShotSetSelection.shots.length : 0,
+    tryonFreePoseIds: tryonShotSetSelection?.id === 'free' ? selectedTryonFreePoseIds() : [],
     tryonZipper: tryonPresentation?.zipper.id || '',
     tryonExpression: tryonPresentation?.expression.id || '',
     tryonLighting: tryonPresentation?.lighting.id || '',
@@ -3595,6 +3741,8 @@ function taskFieldSnapshot(task) {
     tryonLength: task.tryonLength || '',
     tryonShotSet: task.tryonShotSet || 'closed',
     tryonShotSetLabel: task.tryonShotSetLabel || '',
+    tryonFreePoseCount: Number(task.tryonFreePoseCount || 0),
+    tryonFreePoseIds: task.tryonFreePoseIds || [],
     tryonZipper: task.tryonZipper || 'preserve',
     tryonExpression: task.tryonExpression || '',
     tryonLighting: task.tryonLighting || '',
@@ -3900,7 +4048,7 @@ async function regenerateKieResultImage(task, productId, candidateIndex) {
   const isDetail = task.type === '详情图';
   const isProductDetail = task.type === '产品详情页';
   const viewSet = isTryon
-    ? tryonShotSet(task.tryonShotSet).shots
+    ? resolvedTryonShotSet(task).shots
     : isDetail
       ? [{ id: 'detail', label: task.detailFocusLabel || '服装细节图' }]
       : isProductDetail
@@ -3972,7 +4120,7 @@ async function regenerateKieResultImage(task, productId, candidateIndex) {
       tryonContinuityMode: isTryon ? 'first-shot-anchor' : '',
       continuityAnchorTaskId: isTryon ? (firstRemote?.taskId || target.remote.taskId) : '',
       tryonShotSetId: isTryon ? task.tryonShotSet || 'closed' : '',
-      submittedTryonZipper: isTryon ? tryonShotSet(task.tryonShotSet).zipper : '',
+      submittedTryonZipper: isTryon ? task.tryonZipper || resolvedTryonShotSet(task).zipper : '',
       state: 'waiting',
       resultUrls: []
     };
@@ -4063,7 +4211,7 @@ async function startKieGeneration(task) {
     const views = task.type === '白底图'
       ? whiteViewSet(task.whiteViewSet).views
       : task.type === '模特图'
-        ? tryonShotSet(task.tryonShotSet).shots
+        ? resolvedTryonShotSet(task).shots
         : task.type === '产品详情页'
           ? (task.productDetailModuleIds || PRODUCT_DETAIL_MODULES.map(item => item.id)).map(productDetailModule)
           : [{ id: 'detail', label: task.detailFocusLabel || '服装细节图' }];
@@ -4122,7 +4270,7 @@ async function startKieGeneration(task) {
         view: view.id,
         viewLabel: view.label,
         tryonShotSetId: sequentialTryon ? task.tryonShotSet || 'closed' : '',
-        submittedTryonZipper: sequentialTryon ? task.tryonZipper || tryonShotSet(task.tryonShotSet).zipper : '',
+        submittedTryonZipper: sequentialTryon ? task.tryonZipper || resolvedTryonShotSet(task).zipper : '',
         generationPhase: phase,
         submittedModel: remote.model || task.kieModelId,
         submittedResolution: remote.resolution || submittedResolution,
@@ -4326,7 +4474,7 @@ function scheduleKiePoll(task, delay = 3000) {
       if (failed) return failKieGeneration(task, new Error(failed.failMsg || failed.failCode || 'Kie.ai 生成失败'));
       const completed = task.externalTasks.filter(remote => remote.state === 'success' && remote.resultUrls?.length).length;
       const expectedTotal = task.type === '模特图'
-        ? Math.max(tryonShotSet(task.tryonShotSet).shots.length * taskGenerationProducts(task).length, task.externalTasks.length)
+        ? Math.max(resolvedTryonShotSet(task).shots.length * taskGenerationProducts(task).length, task.externalTasks.length)
         : task.externalTasks.length;
       const progressValues = task.externalTasks.map(remote => remote.state === 'success' ? 100 : remote.progress || (remote.state === 'generating' ? 60 : 30));
       const remoteProgress = Math.round(progressValues.reduce((sum, value) => sum + value, 0) / Math.max(1, expectedTotal));
@@ -5044,6 +5192,9 @@ document.addEventListener('click', event => {
     state.tryonWhiteSourceId = task.tryonWhiteSourceId || '';
     state.tryonShotSet = task.tryonShotSet || 'closed';
     state.tryonShotSetDraftTaskId = '';
+    state.tryonFreePoseCount = normalizedTryonFreePoseCount(task.tryonFreePoseCount || state.tryonFreePoseCount);
+    state.tryonFreePoseIds = normalizedTryonFreePoseIds(task.tryonFreePoseIds || state.tryonFreePoseIds, state.tryonFreePoseCount);
+    state.tryonFreeZipper = task.tryonShotSet === 'free' ? task.tryonZipper || 'preserve' : state.tryonFreeZipper;
     state.tryonFit = task.tryonFit || state.tryonFit;
     state.tryonLength = task.tryonLength || state.tryonLength;
     state.tryonZipper = task.tryonZipper || 'preserve';
@@ -5250,6 +5401,8 @@ document.addEventListener('click', event => {
       const whiteReference = selectedTryonWhiteReference(task);
       task.tryonShotSet = shotSet.id;
       task.tryonShotSetLabel = shotSet.label;
+      task.tryonFreePoseCount = shotSet.id === 'free' ? shotSet.shots.length : 0;
+      task.tryonFreePoseIds = shotSet.id === 'free' ? selectedTryonFreePoseIds(task) : [];
       task.tryonFit = presentation.fit.id;
       task.tryonLength = presentation.length.id;
       task.tryonZipper = presentation.zipper.id;
@@ -5641,7 +5794,11 @@ document.addEventListener('change', async event => {
     }
     state.tryonShotSet = shotSet.id;
     state.tryonShotSetDraftTaskId = currentTask?.id || 'new';
-    state.tryonZipper = shotSet.zipper;
+    state.tryonZipper = shotSet.id === 'free' ? state.tryonFreeZipper : shotSet.zipper;
+    if (shotSet.id === 'free') {
+      state.tryonFreePoseCount = normalizedTryonFreePoseCount(state.tryonFreePoseCount);
+      state.tryonFreePoseIds = normalizedTryonFreePoseIds(state.tryonFreePoseIds, state.tryonFreePoseCount);
+    }
     const promptField = document.getElementById('task-generation-prompt');
     const nextPrompt = applyTryonSettingsToPrompt(
       promptField?.value || activeCreateTask()?.prompt || defaultGenerationPrompt(activeCreateMode()),
@@ -5650,6 +5807,59 @@ document.addEventListener('change', async event => {
     state.generationPrompts.tryon = nextPrompt;
     render();
     return showToast(`已选择${shotSet.label} · 尚未提交生成`, 'camera');
+  }
+  if (event.target.id === 'task-tryon-free-count') {
+    const currentTask = activeCreateTask();
+    if (currentTask?.status === '生成中') {
+      render();
+      return showToast('当前任务正在生成，不能修改自由动作组', 'lock-keyhole');
+    }
+    state.tryonFreePoseCount = normalizedTryonFreePoseCount(event.target.value);
+    state.tryonFreePoseIds = normalizedTryonFreePoseIds(state.tryonFreePoseIds, state.tryonFreePoseCount);
+    state.tryonShotSet = 'free';
+    state.tryonShotSetDraftTaskId = currentTask?.id || 'new';
+    render();
+    return showToast(`已自动编排 ${state.tryonFreePoseCount} 个规范推荐动作 · 尚未提交生成`, 'list-checks');
+  }
+  if (event.target.id === 'task-tryon-free-zipper') {
+    const currentTask = activeCreateTask();
+    if (currentTask?.status === '生成中') {
+      render();
+      return showToast('当前任务正在生成，不能修改自由动作组', 'lock-keyhole');
+    }
+    state.tryonFreeZipper = TRYON_ZIPPER_OPTIONS.some(item => item.id === event.target.value) ? event.target.value : 'preserve';
+    state.tryonZipper = state.tryonFreeZipper;
+    state.tryonShotSet = 'free';
+    state.tryonShotSetDraftTaskId = currentTask?.id || 'new';
+    const promptField = document.getElementById('task-generation-prompt');
+    state.generationPrompts.tryon = applyTryonSettingsToPrompt(
+      promptField?.value || currentTask?.prompt || defaultGenerationPrompt(activeCreateMode()),
+      selectedTryonPresentation()
+    );
+    render();
+    return showToast(`自由动作组已设置为${tryonOption(TRYON_ZIPPER_OPTIONS, state.tryonFreeZipper, 'preserve').label} · 尚未提交生成`, 'lock-keyhole');
+  }
+  if (event.target.name === 'task-tryon-free-pose') {
+    const currentTask = activeCreateTask();
+    if (currentTask?.status === '生成中') {
+      render();
+      return showToast('当前任务正在生成，不能修改自由动作组', 'lock-keyhole');
+    }
+    const count = normalizedTryonFreePoseCount(state.tryonFreePoseCount);
+    const previous = normalizedTryonFreePoseIds(state.tryonFreePoseIds, count);
+    const clickedId = event.target.value;
+    if (!event.target.checked) {
+      render();
+      return showToast('请直接点击未选动作，系统会自动替换当前最早动作', 'mouse-pointer-click');
+    }
+    state.tryonFreePoseIds = previous.includes(clickedId)
+      ? previous
+      : [...previous.slice(previous.length >= count ? 1 : 0), clickedId].slice(-count);
+    state.tryonShotSet = 'free';
+    state.tryonShotSetDraftTaskId = currentTask?.id || 'new';
+    const selectedPose = TRYON_FREE_POSE_OPTIONS.find(item => item.id === clickedId);
+    render();
+    return showToast(`已换入${selectedPose?.label || '规范推荐动作'} · 尚未提交生成`, 'refresh-cw');
   }
   if (event.target.name === 'task-white-view-set') {
     state.whiteViewSet = whiteViewSet(event.target.value).id;
