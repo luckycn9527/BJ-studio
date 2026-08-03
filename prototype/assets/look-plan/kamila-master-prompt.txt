@@ -1,0 +1,10 @@
+Create one photorealistic full-body studio catalog portrait for a digital child model asset.
+
+REFERENCE ROLE LOCK:
+- Reference image 1 is the only identity authority. Reproduce Kamila as the exact same child: identical facial structure, large light eyes, nose, lips, fair skin tone, apparent age, and long chestnut-brown softly wavy hair. Use a simple natural center or soft side part. Do not borrow any face or body from reference image 2.
+- Reference image 2 is only the wardrobe authority. Use the styling from the RIGHTMOST outfit, excluding the product outerwear: white small pointed collar under a pale-lilac knit top, light-gray knit skirt, beige ribbed leg warmers, and white shoes with brown lace/details. Do not include the lavender puffer jacket, glasses, handbag, product outerwear, or the person from that reference.
+
+PRESENTATION:
+Front-facing natural standing pose, arms relaxed by the sides, feet fully visible, calm gentle expression, realistic child proportions. Full body from head to shoes, centered, subject about 78 percent of frame height. Clean warm light-gray seamless studio background and floor, soft high-CRI catalog lighting, delicate contact shadow. Match the clean single-model portrait presentation used by a professional digital-model library.
+
+No collage, no split screen, no inset images, no captions, no logo, no text, no border, no props, no product jacket, no adult styling, no cropped limbs.

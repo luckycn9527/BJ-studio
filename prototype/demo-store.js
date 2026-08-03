@@ -6,11 +6,50 @@
     return JSON.parse(JSON.stringify(value));
   }
 
+  function packState(state) {
+    const blobs = {};
+    const idsByValue = new Map();
+    const visit = value => {
+      if (typeof value === 'string' && value.startsWith('data:image/') && value.length > 4096) {
+        let id = idsByValue.get(value);
+        if (!id) {
+          id = `image-${idsByValue.size + 1}`;
+          idsByValue.set(value, id);
+          blobs[id] = value;
+        }
+        return { __flyKidBlobRef: id };
+      }
+      if (Array.isArray(value)) return value.map(visit);
+      if (value && typeof value === 'object') {
+        return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, visit(item)]));
+      }
+      return value;
+    };
+    const packed = visit(state);
+    if (Object.keys(blobs).length) packed.blobs = blobs;
+    return packed;
+  }
+
+  function unpackState(state) {
+    const blobs = state?.blobs || {};
+    const visit = value => {
+      if (Array.isArray(value)) return value.map(visit);
+      if (value && typeof value === 'object') {
+        if (typeof value.__flyKidBlobRef === 'string') return blobs[value.__flyKidBlobRef] || '';
+        return Object.fromEntries(Object.entries(value)
+          .filter(([key]) => key !== 'blobs')
+          .map(([key, item]) => [key, visit(item)]));
+      }
+      return value;
+    };
+    return visit(state);
+  }
+
   function readState() {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (!raw) return clone(memoryState);
-      const parsed = JSON.parse(raw);
+      const parsed = unpackState(JSON.parse(raw));
       if (parsed.version !== 2 || !parsed.namespaces) return clone(memoryState);
       memoryState = parsed;
       return clone(parsed);
@@ -22,7 +61,7 @@
   function writeState(nextState) {
     memoryState = clone(nextState);
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(packState(nextState)));
     } catch (error) {
       // The in-memory fallback keeps the standalone file demo usable.
     }

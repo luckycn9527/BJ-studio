@@ -1,0 +1,170 @@
+{
+  "input": "D:\\workspace\\BJ-studio\\\u96ea\u4e2d\u98deKID_\u7535\u5546AI\u89c6\u89c9\u5185\u5bb9\u751f\u4ea7\u4e2d\u53f0_\u64cd\u4f5c\u4e0e\u4e1a\u52a1\u6d41\u7a0b\u8bf4\u660e.docx",
+  "fonts_by_char_count": {
+    "Calibri": 2862
+  },
+  "direct_run_formatting_runs": 185,
+  "direct_paragraph_formatting_paragraphs": 194,
+  "heading_like_paragraphs_not_heading_style": [
+    {
+      "para_index": 1,
+      "text": "\u5185\u90e8\u64cd\u4f5c\u624b\u518c",
+      "style": "Normal"
+    },
+    {
+      "para_index": 2,
+      "text": "\u96ea\u4e2d\u98de KID \u7535\u5546 AI \u89c6\u89c9\u5185\u5bb9\u751f\u4ea7\u4e2d\u53f0",
+      "style": "Normal"
+    },
+    {
+      "para_index": 45,
+      "text": "\u6587\u6863\u9879",
+      "style": "Normal"
+    },
+    {
+      "para_index": 46,
+      "text": "\u8bf4\u660e",
+      "style": "Normal"
+    },
+    {
+      "para_index": 55,
+      "text": "\u5f53\u524d\u8fd0\u884c\u539f\u5219",
+      "style": "Normal"
+    },
+    {
+      "para_index": 57,
+      "text": "\u9636\u6bb5",
+      "style": "Normal"
+    },
+    {
+      "para_index": 58,
+      "text": "\u7cfb\u7edf\u52a8\u4f5c",
+      "style": "Normal"
+    },
+    {
+      "para_index": 59,
+      "text": "\u64cd\u4f5c\u8005\u5173\u6ce8\u70b9",
+      "style": "Normal"
+    },
+    {
+      "para_index": 60,
+      "text": "\u8f93\u51fa",
+      "style": "Normal"
+    },
+    {
+      "para_index": 81,
+      "text": "\u89d2\u8272",
+      "style": "Normal"
+    },
+    {
+      "para_index": 82,
+      "text": "\u4e3b\u8981\u64cd\u4f5c",
+      "style": "Normal"
+    },
+    {
+      "para_index": 83,
+      "text": "\u7cfb\u7edf\u8fb9\u754c",
+      "style": "Normal"
+    },
+    {
+      "para_index": 96,
+      "text": "\u540e\u53f0\u6a21\u677f\u5b57\u6bb5",
+      "style": "Normal"
+    },
+    {
+      "para_index": 97,
+      "text": "\u7528\u9014",
+      "style": "Normal"
+    },
+    {
+      "para_index": 98,
+      "text": "\u751f\u4ea7\u7aef\u8868\u73b0",
+      "style": "Normal"
+    },
+    {
+      "para_index": 114,
+      "text": "\u6b65\u9aa4",
+      "style": "Normal"
+    },
+    {
+      "para_index": 115,
+      "text": "\u64cd\u4f5c",
+      "style": "Normal"
+    },
+    {
+      "para_index": 116,
+      "text": "\u7cfb\u7edf\u6821\u9a8c / \u7ed3\u679c",
+      "style": "Normal"
+    },
+    {
+      "para_index": 141,
+      "text": "\u4efb\u52a1\u8fb9\u754c\u8bf4\u660e",
+      "style": "Normal"
+    },
+    {
+      "para_index": 143,
+      "text": "\u72b6\u6001",
+      "style": "Normal"
+    }
+  ],
+  "examples": {
+    "direct_paragraph_formatting": [
+      {
+        "para_index": 1,
+        "text": "\u5185\u90e8\u64cd\u4f5c\u624b\u518c",
+        "style": "Normal"
+      },
+      {
+        "para_index": 2,
+        "text": "\u96ea\u4e2d\u98de KID \u7535\u5546 AI \u89c6\u89c9\u5185\u5bb9\u751f\u4ea7\u4e2d\u53f0",
+        "style": "Normal"
+      },
+      {
+        "para_index": 3,
+        "text": "\u5f53\u524d\u64cd\u4f5c\u4e0e\u4e1a\u52a1\u6d41\u7a0b\u8bf4\u660e",
+        "style": "Normal"
+      },
+      {
+        "para_index": 4,
+        "text": "",
+        "style": "Normal"
+      },
+      {
+        "para_index": 5,
+        "text": "",
+        "style": "Normal"
+      }
+    ],
+    "direct_run_formatting": [
+      {
+        "para_index": 1,
+        "run_text": "\u5185\u90e8\u64cd\u4f5c\u624b\u518c",
+        "style": "Normal"
+      },
+      {
+        "para_index": 2,
+        "run_text": "\u96ea\u4e2d\u98de KID \u7535\u5546 AI \u89c6\u89c9\u5185\u5bb9\u751f\u4ea7\u4e2d\u53f0",
+        "style": "Normal"
+      },
+      {
+        "para_index": 3,
+        "run_text": "\u5f53\u524d\u64cd\u4f5c\u4e0e\u4e1a\u52a1\u6d41\u7a0b\u8bf4\u660e",
+        "style": "Normal"
+      },
+      {
+        "para_index": 7,
+        "run_text": "\u5f53\u524d\u539f\u578b\u56f4\u7ed5\u5546\u54c1\u89c6\u89c9\u5185\u5bb9\u7684\u5feb\u901f\u751f\u4ea7\u548c\u6807\u51c6\u5316\u6e20\u9053\u4ea4\u4ed8\u8bbe\u8ba1\uff0c\u6838\u5fc3\u94fe\u8def\u5982\u4e0b\uff1a",
+        "style": "Normal"
+      },
+      {
+        "para_index": 13,
+        "run_text": "\u9996\u671f\u5546\u54c1\u6570\u636e\u7531\u7ba1\u7406\u5458\u7ef4\u62a4\u6216\u4e0a\u4f20\uff0c\u5546\u54c1\u81f3\u5c11\u9700\u8981 SKU\u3001\u989c\u8272\u3001\u54c1\u7c7b\u3001\u5b63\u8282\u548c\u4e3b\u5546\u54c1\u56fe\u3002",
+        "style": "List Bullet"
+      }
+    ]
+  },
+  "notes": [
+    "Direct formatting is not always wrong, but it often causes inconsistent output when templates change.",
+    "Heading-like paragraphs not using Heading styles can break TOC and accessibility."
+  ]
+}

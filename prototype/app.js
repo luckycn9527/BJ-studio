@@ -21,6 +21,16 @@ const images = {
   modelGirlMiddle: './assets/models/model-girl-middle-side.jpg',
   modelBoyOlder: './assets/models/model-boy-older-sport.jpg',
   modelGirlOlder: './assets/models/model-girl-older-urban.jpg',
+  modelBoyStudioFront: './assets/models/model-boy-8-front-studio-v2.png',
+  modelGirlStudio45: './assets/models/model-girl-9-45-studio-v2.png',
+  modelBoyStudioWalk: './assets/models/model-boy-12-walk-studio-v2.png',
+  modelGirlStudioSide: './assets/models/model-girl-12-side-studio-v2.png',
+  modelIvanLookPlan: './assets/look-plan/model-ivan.jpg',
+  modelKamilaLookPlan: './assets/look-plan/model-kamila.jpg',
+  modelIvanMaster: './assets/look-plan/model-ivan-master-v2.jpg',
+  modelKamilaMaster: './assets/look-plan/model-kamila-master-v2.jpg',
+  stylingIvanT6059: './assets/look-plan/t6059-boy-selected-look.jpg',
+  stylingKamilaT6059: './assets/look-plan/t6059-girl-selected-look.jpg',
   tryonLime: './assets/models/demo-result-western-tryon.webp',
   demoSource: './assets/products/demo-source-lime-jacket.webp',
   demoWhite: './assets/products/demo-result-white.webp',
@@ -35,26 +45,30 @@ const createModes = [
     title: '商品白底图',
     type: '标准白底图',
     icon: 'scan-line',
-    description: '统一背景、主体占比与渠道尺寸，适合商品主图快速铺货。',
+    description: '按商品事实生成纯白零阴影标准视图，可选择三视图或左右侧完整四视图。',
     template: '标准白底图 02',
     workflow: '标准白底图生产',
     ratio: '1:1',
     composition: ['正面居中', '细节特写'],
     result: images.demoWhite,
-    outcome: '纯白背景 / 主体完整 / 渠道合规'
+    outcome: '三视图 / 完整四视图 · 纯白零阴影 · 结构一致',
+    apiProvider: 'Kie.ai',
+    apiModel: 'google/nano-banana-edit'
   },
   {
     id: 'tryon',
     title: '模特上身图',
     type: '模特上身图',
     icon: 'person-standing',
-    description: '选择欧美数字童模与姿势，生成稳定一致的上身展示。',
+    description: '选择欧美数字童模，按拉链、敞开全身或敞开半身套组生成标准 LOOK。',
     template: '欧美童模上身 01',
     workflow: '欧美童模上身',
     ratio: '3:4',
     composition: ['正面站姿', '三分构图'],
     result: images.demoTryon,
-    outcome: '欧美童模 / 版型保护 / 全身展示'
+    outcome: '拉链 6 张 / 敞开全身 5 张 / 敞开半身 5 张',
+    apiProvider: 'Kie.ai',
+    apiModel: 'gpt-image-2-image-to-image'
   },
   {
     id: 'scene',
@@ -71,18 +85,544 @@ const createModes = [
   },
   {
     id: 'detail',
-    title: '详情与营销图',
+    title: '服装细节图',
     type: '详情图模块',
     icon: 'layout-template',
-    description: '围绕面料、拉链和帽型生成可直接编排的卖点视觉模块。',
-    template: '商品细节特写 03',
-    workflow: '详情图模块生产',
+    description: '输入服装模特图、口袋内衬材质图和拉出内衬动作模板，按真实口袋结构生成右侧留白的单张细节特写。',
+    template: '口袋内衬拉出特写 01',
+    workflow: '临时服装细节图工作流',
     ratio: '3:4',
-    composition: ['细节特写', '场景陈列'],
+    composition: ['模板构图细节特写'],
     result: images.demoDetail,
-    outcome: '细节放大 / 卖点成组 / 模块复用'
+    outcome: '真实口袋结构 / 内衬材质精确复刻 / 拉出动作 / 右侧留白',
+    apiProvider: 'Kie.ai',
+    apiModel: 'google/nano-banana-edit'
+  },
+  {
+    id: 'product-detail',
+    title: '产品详情页',
+    type: '产品详情页',
+    icon: 'panels-top-left',
+    description: '按雪中飞 KIDS 淘系详情页顺序，生成首屏、核心卖点、工艺功能、参数尺码与模特展示模块。',
+    template: '雪中飞 KIDS 羽绒服详情页 01',
+    workflow: '淘系产品详情页生产',
+    ratio: '3:4',
+    composition: ['790px 纵向模块'],
+    result: images.demoDetail,
+    outcome: '12 个可选模块 / GPT Image 2 优先 / 事实参数不虚构',
+    apiProvider: 'Kie.ai',
+    apiModel: 'gpt-image-2-image-to-image'
   }
 ];
+
+const PRODUCT_DETAIL_MODULES = [
+  { id: 'hero', order: 1, phase: '种草', title: '系列首屏', badge: 'GPT 视觉', required: true, prompt: '使用最强的一张模特上身图建立系列氛围首屏，突出商品颜色、廓形与儿童冬季活力。画面简洁，品牌和标题区域保留安全留白。' },
+  { id: 'selling-overview', order: 2, phase: '种草', title: '核心卖点总览', badge: 'GPT 视觉', required: true, prompt: '使用商品局部与简洁图标区形成核心卖点总览，控制在 3 至 4 个经过用户资料确认的卖点，不得自行发明功能或数值。' },
+  { id: 'design-fit', order: 3, phase: '看款', title: '版型与设计', badge: 'GPT 视觉', required: true, prompt: '组合正面、侧面或背面上身图，解释真实衣长、廓形、帽领、门襟、口袋与绗线设计，商品结构必须与参考图一致。' },
+  { id: 'craft-details', order: 4, phase: '看款', title: '工艺细节', badge: 'GPT 视觉', required: true, prompt: '以真实细节照片为依据展示拉链、门襟、袖口、口袋、内衬、帽领或下摆工艺。只展示该款真实存在的结构。' },
+  { id: 'down-spec', order: 5, phase: '信任', title: '羽绒参数', badge: '数据排版', required: true, prompt: '围绕用户提供的填充物、绒子含量、充绒量、蓬松度或清洁度资料制作羽绒参数模块。所有数值必须逐字来自上传资料，缺失项留空。' },
+  { id: 'warm-tech', order: 6, phase: '信任', title: '保暖科技', badge: '数据排版', required: true, prompt: '使用检测、热成像、远红外、防钻绒或面料科技资料解释该款真实保暖能力。不得把其他款的科技或未提供的测试结论移植到本款。' },
+  { id: 'fabric-lining', order: 7, phase: '信任', title: '面料与内里', badge: 'GPT 视觉', required: true, prompt: '使用外层面料和内里细节近景，准确展示颜色、纹理、厚薄、光泽、抓绒或防护特性；纹理必须精细连续，不改变商品原色。' },
+  { id: 'colorways', order: 8, phase: '选择', title: '颜色展示', badge: 'GPT 视觉', required: false, prompt: '仅展示用户上传并确认的实际颜色款。每个颜色必须对应真实商品图，不得自动创造不存在的颜色。' },
+  { id: 'product-info', order: 9, phase: '选择', title: '产品信息', badge: '数据排版', required: true, prompt: '将货号、面料、里料、填充物、绒子含量、版型、厚度、弹力、柔软度等用户已提供字段制作成清晰产品信息模块，禁止补写未知字段。' },
+  { id: 'size-guide', order: 10, phase: '选择', title: '尺码表与推荐', badge: '数据排版', required: true, prompt: '严格按照上传尺码表和试穿资料制作尺码表、建议身高/年龄与试穿提示。数值、单位和尺码顺序必须保持原样。' },
+  { id: 'model-reference', order: 11, phase: '选择', title: '模特试穿参考', badge: '数据排版', required: false, prompt: '使用真实模特资料展示身高、体重、试穿尺码和上身效果。人物与商品必须来自已上传参考，不得虚构模特数据。' },
+  { id: 'look-gallery', order: 12, phase: '收尾', title: '连续 LOOK 展示', badge: 'GPT 视觉', required: true, prompt: '以 3 至 4 张连续模特上身图收尾，保持同一模特、同一穿搭、同一商品、同一背景和灯光，仅改变动作与角度。' }
+];
+
+const PRODUCT_DETAIL_UPLOAD_GROUPS = [
+  { id: 'look', label: '模特上身图', badge: '必填', max: 4, icon: 'person-standing', description: '建议上传正面、侧面、背面或动态 LOOK；用于首屏、版型与页面收尾。' },
+  { id: 'detail', label: '工艺细节原图', badge: '必填', max: 6, icon: 'scan-search', description: '口袋、拉链、门襟、袖口、帽领、内衬、面料等真实近景。' },
+  { id: 'data', label: '参数与尺码资料', badge: '必填', max: 4, icon: 'table-properties', description: '吊牌、检测/科技证明、产品信息表、尺码表和试穿数据；数值不会由模型猜测。' },
+  { id: 'layout', label: '详情页版式参考', badge: '可选', max: 3, icon: 'layout-template', description: '品牌既有详情页、字体层级、配色或活动视觉，仅参考版式，不覆盖商品事实。' }
+];
+
+const PRODUCT_DETAIL_DEMO_DATA = {
+  productId: 'product-demo-lime-jacket',
+  look: {
+    images: [images.demoTryon],
+    names: ['模拟 LOOK｜青柠绿羽绒服全身正面.webp']
+  },
+  detail: {
+    images: [images.demoDetail],
+    names: ['模拟工艺细节｜帽领·拉链·面料.webp']
+  },
+  data: {
+    images: [
+      './assets/product-detail/demo-product-data.png',
+      './assets/product-detail/demo-size-guide.png'
+    ],
+    names: ['模拟产品事实卡.png', '模拟尺码与试穿表.png']
+  },
+  layout: {
+    images: [images.demoDetail],
+    names: ['模拟版式参考｜商品与细节组合.webp']
+  },
+  modules: PRODUCT_DETAIL_MODULES.map(item => item.id),
+  sellingPoints: [
+    '【模拟演示文案｜请替换后再生产】',
+    '轻量蓬松，儿童活动更自在',
+    '连帽防风结构，适合日常通勤与户外',
+    '青柠高识别色，冬季穿搭更醒目',
+    '细密绗线与弹力袖口，保暖利落'
+  ].join('\n'),
+  facts: [
+    '【模拟演示参数｜非真实商品数据】',
+    '货号：XZF-KID-25031-GN',
+    '品名：儿童轻量连帽羽绒服',
+    '颜色：青柠绿',
+    '面料：100% 锦纶',
+    '里料：100% 聚酯纤维',
+    '填充物：白鸭绒',
+    '绒子含量：90%',
+    '充绒量：130码 92g / 140码 103g / 150码 115g',
+    '版型：常规版',
+    '厚度：轻薄'
+  ].join('\n'),
+  sizeNotes: [
+    '【模拟演示尺码｜非真实商品数据】',
+    '尺码：110 / 120 / 130 / 140 / 150 / 160',
+    '建议身高：105–115 / 115–125 / 125–135 / 135–145 / 145–155 / 155–165cm',
+    '演示模特：身高 138cm，体重 31kg，试穿 140 码，常规合身',
+    '手工测量存在 1–2cm 误差；实际生产请替换为商品部确认资料。'
+  ].join('\n')
+};
+
+const DETAIL_FOCUS_OPTIONS = [
+  { id: 'template', label: '口袋内衬模板（推荐）', prompt: '严格复用模板中的核心动作和版式：一只手从源服装真实口袋开口伸入并将内衬自然拉出、翻到口袋外侧，让内衬材质清楚可见；服装、口袋和手位于画面左侧约 55% 至 65%，画面右侧约 35% 至 45% 保持干净连续的背景留白。口袋形状仍完全以源服装为准。' },
+  { id: 'pocket', label: '口袋内衬细节', prompt: '重点展示源服装真实口袋和被手拉出的口袋内衬。必须保持口袋类型、形状、开口方向、尺寸比例、位置、袋唇或袋盖、拉链、包边、缝线及其与绗线的关系；内衬必须从该真实开口自然翻出，不能变成独立布片、外贴口袋或第二个口袋。' },
+  { id: 'zipper', label: '门襟与拉链', prompt: '重点展示源服装真实门襟与拉链，保持门襟宽度、拉链牙、拉头、挡风片、压线和周边分割结构准确。' },
+  { id: 'cuff', label: '袖口细节', prompt: '重点展示源服装真实袖口，保持袖口形状、松紧或罗纹结构、拼接、包边、缝线和袖身连接关系准确。' },
+  { id: 'hood-collar', label: '帽领细节', prompt: '重点展示源服装真实帽子或领口。无帽款不得新增帽子；保持帽领形状、连接方式、门襟关系、绗线和抽绳辅料准确。' },
+  { id: 'fabric', label: '面料与绗线', prompt: '重点展示指定布料材质在源服装真实绗线和分割结构上的细节，保留织物组织、光泽、厚薄、纹理尺度和自然受力褶皱。' }
+];
+
+const whiteReferenceIsolationRule = '参考图的用途仅限识别商品本身。先在内部完成“商品与场景分离”，只提取并重建目标服装的颜色、轮廓、版型、领型或帽型、绗线、拉链、口袋、Logo 和面料。必须完全忽略并删除商品之外的全部像素与语义信息，包括人物、头发、皮肤、裤装、鞋、包袋、饰品、天空、山体、建筑、墙面、地面、家具、摄影棚和原场景光影。禁止复制、模糊、延展、镜像或重绘参考图背景。';
+const whiteBackgroundIntegrityRule = '背景质量最高优先级硬约束：最终画面只能包含目标衣服和纯白 #FFFFFF 背景。除衣服自身像素外，其余每一个像素都必须是连续、均匀、无纹理的纯白 #FFFFFF。绝对禁止任何接触阴影、投影、落地阴影、悬浮阴影、灰色底色、彩色底色、底板、台面、地面、渐变或暗角；禁止矩形色块、雾状污渍、背景残影、局部模糊、拼接边界、分块重绘痕迹、墙面、窗户和任何场景元素。即使可编辑提示词或历史任务中要求保留阴影，也必须忽略，以本条“零阴影纯白背景”规则为准。';
+const whiteOutputInspectionRule = '输出前执行背景自检：逐一检查左上、右上、左下、右下四角、四条边缘带以及衣服正下方区域；任何非衣服区域只要不是均匀纯白，或出现阴影、底色、色块、污渍、残影、接缝，必须先全部清除并重新渲染为 #FFFFFF，再输出最终图片。';
+const identityPreservingKieModel = 'gpt-image-2-image-to-image';
+const faceIdentityRealismPrompt = '方案 E 人物真实感硬锁定：把原始人物身份参考当作只读身份底片，任务是保持同一个真人的换装或构图编辑，不是重新设计、重画或美化一张脸。面部与头发必须直接继承身份参考的原有比例、自然不对称、眼睛大小与神态、肤色、发色和真实年龄感；保持参考图克制的饱和度、低微对比、柔和相机细节与未经精修的活人质感。禁止放大或提亮眼睛、改变虹膜颜色、磨皮、补妆、提高面部或头发饱和度、增加锐度、增强发丝与皮肤细节、修正不对称、改变表情或生成精致 CGI 人脸。商品图、穿搭图、姿势图、模板图和连续性图都不得覆盖原始身份参考中的脸。';
+const bodyProportionPreservationPrompt = '方案 E 身体骨架与比例硬锁定：把原始人物身份参考中的身体骨架和轮廓视为只读人体底片，换装只能把衣服覆盖到该身体上，绝对不得为了适配衣服、姿势或画幅重新塑造人体。逐项保持原有头身比、头部大小、颈部长度、肩宽与肩斜、胸廓和腰胯宽度、躯干长度、手臂长度、肘腕位置、腿身比、裆线、膝盖与脚踝高度、手掌和脚部大小；羽绒服只允许在骨架外增加与商品参考一致的填充厚度，不得把肩膀、躯干、四肢或头部一起放大缩小。禁止大头短身、成人九头身、异常长腿或短腿、短躯干、窄肩细腰、手脚过大过小、关节错位、左右肢体长度不一。姿势参考只能提供关节角度和朝向，不能复制另一个人的骨段长度或身材比例；连续性图只能锁定穿搭和摄影棚，不能覆盖原始身份参考的身体比例。全身镜头使用接近原始身份参考的自然目录摄影透视，保持相机水平、机位约在躯干中部，禁止广角、俯拍、仰拍和透视拉伸。';
+const whiteNativeFourKRefinePrompt = '这是已经完成商品与场景分离的纯净 2K 白底商品底稿。只做 Nano Banana Pro 原生 4K 高分辨率定稿，不重新解释原始场景，不重新设计商品。必须逐像素级保持当前商品的视角、轮廓、比例、颜色、版型、领型或帽型、绗线、拉链、口袋、Logo、面料以及画面位置一致。除提升原生纹理清晰度外，不得增加、删除、移动或改变任何商品结构。背景必须继续保持连续均匀的纯白 #FFFFFF，禁止新增人物、阴影、底色、色块、污渍、残影、接缝、纹理或任何场景信息。';
+const GARMENT_STRUCTURE_OPTIONS = [
+  { id: 'reference', label: '按参考图保持', prompt: '严格按商品参考图保留真实品类与结构，不自行判断或新增帽子、袖子、拉链、领口和可拆卸部件。' },
+  { id: 'hooded', label: '连帽款', prompt: '商品明确为连帽款。必须保留真实帽体、帽口、连接方式、体积和绗线，不得删除、缩小或改成普通领口。' },
+  { id: 'hoodless', label: '无帽款', prompt: '商品明确为无帽款。高立领或围领不是帽子，领口后方必须保持空白，禁止新增兜帽、帽腔、帽绳或连接帽子的布片。' },
+  { id: 'vest', label: '马甲', prompt: '商品明确为马甲。必须保持无袖结构，完整展示肩宽、袖窿、侧面厚度、门襟、口袋和下摆，禁止生成袖子或改变袖窿。' }
+];
+const WHITE_VIEW_SETS = [
+  {
+    id: 'standard-3',
+    label: '标准三视图',
+    note: '正面、左侧、背面，适合常规商品建档',
+    views: [
+      { id: 'front', label: '正面' },
+      { id: 'left', label: '左侧' },
+      { id: 'back', label: '背面' }
+    ]
+  },
+  {
+    id: 'complete-4',
+    label: '完整四视图',
+    note: '正面、左侧、右侧、背面，适合结构验收与上身参考',
+    views: [
+      { id: 'front', label: '正面' },
+      { id: 'left', label: '左侧' },
+      { id: 'right', label: '右侧' },
+      { id: 'back', label: '背面' }
+    ]
+  }
+];
+const WHITE_SUBJECT_SCALE_OPTIONS = [
+  { id: '70', label: '70% · 长款安全', prompt: '商品主体高度约占画面 70%，四周保留至少 15% 安全留白。' },
+  { id: '74', label: '74% · 标准推荐', prompt: '商品主体高度约占画面 74%，四周保留至少 12% 安全留白。' },
+  { id: '78', label: '78% · 结构放大', prompt: '商品主体高度约占画面 78%，仍须保证最高点、袖口、侧缝与下摆完整且四周不贴边。' }
+];
+const TRYON_STYLING_OPTIONS = [
+  { id: 'tonal-clean', label: '顺色简洁', prompt: '内搭、下装、袜鞋采用与商品协调的顺色关系，层次克制，配饰少而精，商品始终是视觉中心。' },
+  { id: 'neutral-catalog', label: '中性色目录', prompt: '使用米白、浅灰、藏蓝或低饱和中性色完成干净目录搭配，不使用大图案、强对比 Logo 或抢眼配饰。' },
+  { id: 'sport-minimal', label: '轻运动简洁', prompt: '使用简洁运动内搭与利落下装，鞋袜颜色协调，不增加复杂道具或夸张街头元素。' }
+];
+const GARMENT_VOLUME_OPTIONS = [
+  { id: 'light', label: '轻薄低蓬', prompt: '在保留真实羽绒填充和所有绗线分区的前提下，呈现轻薄、利落的低蓬状态；各填充块仍应均匀有型，禁止压扁、抽空、塌陷、贴身或产生真空袋质感。不得改变版型、纸样、衣长、肩宽、袖型和下摆宽度。' },
+  { id: 'reference', label: '按原图还原（推荐）', prompt: '整体蓬松度严格按商品参考图还原，各绗线填充块厚度、空气感和边缘轮廓保持一致；不压扁填充，也不额外增加充绒体积。' },
+  { id: 'balanced', label: '自然饱满', prompt: '在不改变商品纸样和分区结构的前提下，让各绗线填充块均匀、自然、略微饱满，胸背大面平整有型，侧面厚度真实；不得扩大肩宽、衣长、袖型或下摆轮廓。' },
+  { id: 'plumper', label: '适度高蓬', prompt: '在不改变版型、衣长、肩宽、袖型、下摆宽度、绗线数量和分区体积关系的前提下，让羽绒填充明显但克制地更饱满、更有空气感；每个填充块必须均匀，禁止鼓成充气服、球状、面包块或过度厚重。' }
+];
+const garmentSurfaceWrinklePrompt = '表面褶皱必须符合真实穿着与结构受力：只允许出现在肘部弯折、腋下、肩臂连接、腰胯活动区、拉链门襟转折、侧缝、下摆收口或绗线填充之间的自然轻微褶皱。胸前大面、后背大面、主要绗线块、口袋周围和无受力区域应平整饱满；禁止随机密集皱纹、横向乱褶、塌陷折痕、揉皱感、塑料袋褶皱或不符合重力方向的纹路。';
+
+function sanitizeWhiteGenerationPrompt(prompt = '') {
+  return String(prompt)
+    .replace(/[^。！？\n]*(?:接触阴影|底部阴影|柔和阴影|自然阴影|商品阴影|落地阴影|悬浮阴影|投影)[^。！？\n]*[。！？]?/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function defaultGenerationPrompt(mode) {
+  if (mode?.id === 'white') {
+    return '生成专业电商纯商品白底棚拍图。只保留参考图中的目标服装，不保留参考图的构图、环境、人物或光影。商品居中，主体约占画面 74%，四周保留至少 12% 安全留白；商品最高点、领口、袖口、侧缝和下摆必须完整入镜。保持商品颜色、版型、Logo、拉链、口袋、领型、绗线和面料质感一致。每张图只展示一个视角和一件商品，不得拼图、分屏或出现多个角度。';
+  }
+  if (mode?.id === 'tryon') {
+    return '让所选欧美童模自然穿着商品，并参考当前镜头的姿势要求。输出专业电商棚拍风格的欧美童模上身图，童模年龄与身体比例自然；严格按当前镜头指定的全身或半身景别构图，四周保留安全边距，不裁切头部、手臂或商品。严格保持商品颜色、版型、Logo、拉链、口袋、帽型、绗线和面料质感一致。同一拍摄套组必须从头到尾保持同一位模特和同一整套穿搭：脸部、发型、身形、肤色、内搭、下装、袜子、鞋、配饰及其颜色材质都不得变化。棚拍空间也必须一致：背景颜色与纹理、地面、背景交界、灯光方向、亮度、色温、阴影和相机质感不得变化；仅允许当前镜头要求的姿势、视角、景别和拉链状态变化。不得生成成人模特或非欧美童模，不得改变商品结构，不得增加文字、价格或促销标签。';
+  }
+  if (mode?.id === 'detail') {
+    return '生成一张专业电商口袋内衬细节特写。以服装模特图作为真实衣服、口袋结构和人物依据；以布料材质图作为口袋内衬颜色、细密纹理、织物组织、厚薄与光泽的唯一依据；以细节模板图作为手将内衬从口袋中拉出的动作、构图、裁切、镜头角度、景深、灯光和右侧留白参考。必须保留当前衣服自己的口袋、门襟、拉链、绗线和缝线结构，外层羽绒服颜色与面料不得改变，禁止把模板图里的口袋形状或服装结构复制到当前衣服。最终只输出一张完整细节图，不得拼图、分屏、添加文字、标注或水印。';
+  }
+  if (mode?.id === 'product-detail') {
+    return '为雪中飞 KIDS 儿童羽绒服制作淘系产品详情页视觉模块。商品白底或三视图是商品颜色、版型、结构与辅料的最高依据；模特上身图只决定人物、穿搭和上身效果；工艺细节原图只决定局部真实结构；参数与尺码资料是所有文字、数值和功能结论的唯一依据；版式参考只决定视觉语言。严格保持同一款商品，不得虚构功能、科技、认证、颜色、参数或尺码。页面采用轻盈冬季运动感、浅色留白、蓝白或商品主色辅助的雪中飞 KIDS 视觉语言。';
+  }
+  return '';
+}
+
+function detailFocusOption(id) {
+  return DETAIL_FOCUS_OPTIONS.find(item => item.id === id) || DETAIL_FOCUS_OPTIONS[0];
+}
+
+function selectedDetailFocus(task = activeCreateTask(), useCurrentInputs = true) {
+  const selected = useCurrentInputs ? document.getElementById('task-detail-focus')?.value : '';
+  return detailFocusOption(selected || task?.detailFocus || state.detailFocus || 'template');
+}
+
+function detailReferenceValue(role, task = activeCreateTask()) {
+  const key = `detail${role[0].toUpperCase()}${role.slice(1)}Image`;
+  const nameKey = `${key}Name`;
+  return {
+    image: state[key] || task?.[key] || '',
+    name: state[nameKey] || task?.[nameKey] || ''
+  };
+}
+
+function buildDetailWorkflowPrompt(basePrompt, focus = selectedDetailFocus()) {
+  const isPocketLining = ['template', 'pocket'].includes(focus.id);
+  return [
+    basePrompt || defaultGenerationPrompt(createModes.find(mode => mode.id === 'detail')),
+    `细节部位 = ${focus.label}：${focus.prompt}`,
+    '输入图职责必须严格隔离：第 1 张服装模特图是当前衣服、真实口袋结构、外层面料和人物的唯一事实依据；第 2 张布料材质图是目标细节区域材质的颜色、纹理、织物组织、纹路密度、纹路方向、厚薄、绒毛长度、哑光或光泽的唯一事实依据；第 3 张细节模板图只决定构图、裁切范围、镜头角度、手部动作关系、景深、灯光和背景留白。',
+    '结构最高优先级：逐项复制第 1 张图中真实存在的口袋类型、轮廓、开口方向、尺寸比例、位置、袋唇、袋盖、拉链、包边、缝线，以及口袋与门襟、侧缝、下摆和绗线的连接关系。不同衣服的口袋形状可以不同，绝对禁止把第 3 张模板里的口袋、门襟、拉链、绗线或辅料形状套用到当前衣服。',
+    '当模板展示口袋但第 1 张衣服的口袋形状不同，保留第 1 张的真实口袋，仅复用模板的镜头和动作；当第 1 张衣服没有该结构时，不得凭空新增口袋或辅料，应改为展示最接近的真实细节。',
+    isPocketLining
+      ? '口袋内衬动作硬约束：画面中必须是一只解剖正确的手从第 1 张衣服的真实口袋开口处将内衬向外拉出并自然翻开，清楚展示内衬正面；内衬必须仍与口袋内部连接，保持真实受力、翻折、厚度和遮挡关系。禁止把内衬生成成独立布片、围巾、手套、第二个口袋、外贴袋或悬浮材质样本，禁止增加另一只手或多余手指。'
+      : '',
+    isPocketLining
+      ? '构图留白硬约束：严格参考第 3 张模板的近景比例和动作。服装局部、真实口袋、被拉出的内衬和手集中在画面左侧约 55% 至 65%；画面右侧约 35% 至 45% 必须是连续、干净、无物体、无文字、无图案的背景留白。不得把主体重新居中，不得用衣袖、身体、道具或阴影占满右侧留白。'
+      : '',
+    isPocketLining
+      ? '内衬材质像素级锁定：第 2 张材质图只应用于被拉出的口袋内衬及口袋内可见的同一内衬，必须精确复刻其综合色调、明度、细密均匀纹理、织纹方向、纹路间距、薄度、低绒感和哑光程度。纹理要细腻、平整、连续、方向整齐，绒毛短而少，禁止粗颗粒、长毛、卷毛、毛圈、结团、起球、条纹忽粗忽细、重复瓷砖纹、拉伸和塑料感；不得把材质扩散到羽绒服外层、手、拉链、裤装或背景。'
+      : '材质迁移必须服从真实纸样与结构边界：把第 2 张材质自然铺设到当前衣服对应目标面片，纹理尺度真实连续，随曲面、绗线、缝线和自然受力正确变化；禁止平铺贴图、重复瓷砖纹、拉伸纹理、塑料感或把材质覆盖到皮肤、头发、内搭、拉链和背景。',
+    isPocketLining
+      ? '外层锁定：除口袋内衬材质替换和模板要求的手部动作外，第 1 张服装模特图中的羽绒服外层颜色、面料、蓬松度、绗线、门襟、口袋开口、缝线、袖口、下摆、人物、白平衡和曝光全部保持不变。口袋周边羽绒只允许出现由手拉动造成的轻微自然受力褶皱，边缘必须整洁。'
+      : '',
+    '模板隔离：必须忽略第 3 张模板中的人物身份、脸部、服装款式、口袋形状、商品颜色、面料、Logo、文字和水印。若画面出现脸部或手部，人物身份、肤色、手指数量、姿势连贯性和遮挡关系以第 1 张模特图为准，不得换人或生成畸形手。',
+    '输出为单张写实电商细节摄影，主体清晰、边缘干净、材质可读、景深自然。禁止拼图、分屏、前后对比、材质样本块、箭头、说明文字、价格、促销信息、Logo 水印或边框。',
+    '输出前自检：当前衣服和口袋结构必须来自第 1 张，目标区域材质必须精确来自第 2 张，拉出内衬动作、左侧主体和右侧留白必须来自第 3 张；任何模板服装结构污染、口袋变形、内衬未拉出、右侧无留白、纹理粗乱、材质越界、人物变化或多余文字都必须先修正。'
+  ].filter(Boolean).join(' ');
+}
+
+function productDetailModule(id) {
+  return PRODUCT_DETAIL_MODULES.find(item => item.id === id) || PRODUCT_DETAIL_MODULES[0];
+}
+
+function productDetailAssetValue(groupId, task = activeCreateTask()) {
+  const key = `productDetail${groupId[0].toUpperCase()}${groupId.slice(1)}Images`;
+  const nameKey = `${key}Names`;
+  return {
+    images: Array.isArray(state[key]) && state[key].length ? state[key] : (Array.isArray(task?.[key]) ? task[key] : []),
+    names: Array.isArray(state[nameKey]) && state[nameKey].length ? state[nameKey] : (Array.isArray(task?.[nameKey]) ? task[nameKey] : [])
+  };
+}
+
+function selectedProductDetailModules(task = activeCreateTask(), useCurrentInputs = true) {
+  const moduleInputs = useCurrentInputs
+    ? [...document.querySelectorAll('input[name="task-product-detail-module"]')]
+    : [];
+  const ids = moduleInputs.length
+    ? moduleInputs.filter(input => input.checked).map(input => input.value)
+    : Array.isArray(task?.productDetailModuleIds)
+      ? task.productDetailModuleIds
+      : Array.isArray(state.productDetailModuleIds)
+        ? state.productDetailModuleIds
+        : PRODUCT_DETAIL_MODULES.map(item => item.id);
+  return PRODUCT_DETAIL_MODULES.filter(item => ids.includes(item.id));
+}
+
+function productDetailFacts(task = activeCreateTask(), useCurrentInputs = true) {
+  return {
+    sellingPoints: (useCurrentInputs ? document.getElementById('task-product-detail-selling-points')?.value : '') || task?.productDetailSellingPoints || state.productDetailSellingPoints || '',
+    facts: (useCurrentInputs ? document.getElementById('task-product-detail-facts')?.value : '') || task?.productDetailFacts || state.productDetailFacts || '',
+    sizeNotes: (useCurrentInputs ? document.getElementById('task-product-detail-size-notes')?.value : '') || task?.productDetailSizeNotes || state.productDetailSizeNotes || ''
+  };
+}
+
+function buildProductDetailModulePrompt(basePrompt, module, task = activeCreateTask()) {
+  const facts = productDetailFacts(task);
+  return [
+    basePrompt || defaultGenerationPrompt(createModes.find(mode => mode.id === 'product-detail')),
+    `当前只制作详情页第 ${module.order} 模块“${module.title}”（阶段：${module.phase}）。${module.prompt}`,
+    '参考图职责隔离：商品白底图/三视图只决定商品；模特上身图只决定人物、穿搭和上身呈现；工艺细节图只决定真实局部；参数与尺码资料只决定文字、数值、功能和结论；版式参考只决定字体层级、留白、配色节奏和图文关系。',
+    '商品真实性硬锁定：颜色、版型、衣长、领型或帽型、门襟、拉链、口袋、绗线、Logo、辅料、面料和蓬松度必须与商品参考一致。不同款式不得串款，禁止把版式参考中的商品、模特或卖点复制进本款。',
+    facts.sellingPoints ? `运营确认卖点：${facts.sellingPoints}` : '未提供运营确认卖点时，不得自行撰写功能性卖点。',
+    facts.facts ? `运营确认产品事实：${facts.facts}` : '产品参数以已上传的数据资料图为唯一依据；看不清或未提供的字段必须留空，不得猜测。',
+    facts.sizeNotes ? `运营确认尺码与试穿信息：${facts.sizeNotes}` : '尺码和试穿信息以已上传资料为唯一依据；不得生成未经确认的数值。',
+    '使用模特时，人物身份必须始终来自模特上身参考，详情版式和商品资料不得替换人物。',
+    faceIdentityRealismPrompt,
+    bodyProportionPreservationPrompt,
+    '版式规范：单模块使用淘宝详情页常见的 790px 宽纵向画布逻辑，信息层级清晰，浅色大留白，商品或模特为视觉中心；同一详情页的背景色、主色、字体风格、圆角、图标、留白和页边距保持一致。',
+    '文字与数据规范：仅使用用户提供且确认的中文文案和数据。货号、百分比、克重、厘米、尺码、温度、检测结论和功能名称必须逐字准确；禁止乱码、错别字、伪造认证和虚构实验。无法可靠排版的字段保留干净文字区域，不得输出错误内容。',
+    '输出一张独立的 3:4 纵向详情页模块图，不输出整页长图，不拼接其他模块，不添加价格、优惠券、销量、平台角标、未经授权的 Logo 或水印。'
+  ].filter(Boolean).join(' ');
+}
+
+function renderProductDetailUploadGroup(group, task = activeCreateTask()) {
+  const value = productDetailAssetValue(group.id, task);
+  const full = value.images.length >= group.max;
+  return `<article class="product-detail-upload-card ${value.images.length ? 'is-ready' : ''}">
+    <header><span><i data-lucide="${group.icon}"></i></span><div><small>${group.badge} · 最多 ${group.max} 张</small><strong>${group.label}</strong></div><b>${value.images.length} / ${group.max}</b></header>
+    ${value.images.length
+      ? `<div class="product-detail-upload-thumbs">${value.images.map((image, index) => `<figure><img src="${escapeHtml(image)}" alt="${escapeHtml(value.names[index] || `${group.label}${index + 1}`)}" /><figcaption>${escapeHtml(value.names[index] || `图片 ${index + 1}`)}</figcaption><button type="button" data-action="clear-product-detail-asset" data-group="${group.id}" data-index="${index}" aria-label="移除${escapeHtml(value.names[index] || '图片')}"><i data-lucide="x"></i></button></figure>`).join('')}</div>`
+      : `<div class="product-detail-upload-empty"><i data-lucide="${group.icon}"></i><span>等待上传</span></div>`}
+    <p>${group.description}</p>
+    <label class="btn btn-quiet product-detail-upload-button ${full ? 'is-disabled' : ''}"><i data-lucide="${full ? 'circle-check' : 'upload'}"></i>${full ? '已达到上限' : value.images.length ? '继续添加' : `上传${group.label}`}<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-product-detail-upload="${group.id}" ${full ? 'disabled' : ''} /></label>
+  </article>`;
+}
+
+function renderProductDetailPagePlanner(task = activeCreateTask()) {
+  const selectedIds = selectedProductDetailModules(task, false).map(item => item.id);
+  const facts = productDetailFacts(task, false);
+  return `<section id="product-detail-page-planner" class="primary-asset-section full product-detail-page-planner" aria-labelledby="product-detail-page-title">
+    <div class="primary-asset-head"><span class="primary-asset-icon"><i data-lucide="panels-top-left"></i></span><div><h3 id="product-detail-page-title">雪中飞 KIDS 产品详情页规划</h3><p>顺序来自雪中飞 KIDS 淘系羽绒服详情页样本：先种草与看款，再建立参数信任，最后完成颜色、尺码选择和连续 LOOK 收尾。</p></div></div>
+    <div class="product-detail-research-note"><i data-lucide="search-check"></i><span><strong>调研基线已锁定</strong><small>系列首屏 → 核心卖点 → 版型设计 → 工艺细节 → 羽绒参数/保暖科技 → 面料内里 → 颜色 → 产品信息 → 尺码/试穿 → 连续模特展示</small></span><button type="button" class="btn btn-primary product-detail-demo-button ${state.productDetailDemoLoaded ? 'is-loaded' : ''}" data-action="load-product-detail-demo"><i data-lucide="${state.productDetailDemoLoaded ? 'refresh-cw' : 'database-zap'}"></i>${state.productDetailDemoLoaded ? '重新载入演示数据' : '加载完整演示数据'}</button></div>
+    <div class="product-detail-upload-grid">${PRODUCT_DETAIL_UPLOAD_GROUPS.map(group => renderProductDetailUploadGroup(group, task)).join('')}</div>
+    <div class="product-detail-copy-grid">
+      <div class="form-field"><label for="task-product-detail-selling-points">核心卖点文案 <small>建议 3-4 条</small></label><textarea id="task-product-detail-selling-points" maxlength="500" placeholder="每行一条，例如：轻盈蓬松 / 防风保暖 / 舒适有型">${escapeHtml(facts.sellingPoints)}</textarea></div>
+      <div class="form-field"><label for="task-product-detail-facts">产品事实与参数 <small>不得由模型猜测</small></label><textarea id="task-product-detail-facts" maxlength="1200" placeholder="货号、面料、里料、填充物、绒子含量、充绒量、蓬松度、清洁度、科技证明等">${escapeHtml(facts.facts)}</textarea></div>
+      <div class="form-field full"><label for="task-product-detail-size-notes">尺码与试穿信息 <small>可配合上传尺码表</small></label><textarea id="task-product-detail-size-notes" maxlength="1000" placeholder="尺码表、建议身高、模特身高/体重/试穿尺码、测量误差说明">${escapeHtml(facts.sizeNotes)}</textarea></div>
+    </div>
+    <div class="product-detail-module-head"><span><strong>详情页模块与顺序</strong><small>可取消不适用模块；模块会按编号分别生成，支持后续单张重生。</small></span><b>${selectedIds.length} 个模块</b></div>
+    <div class="product-detail-module-grid">${PRODUCT_DETAIL_MODULES.map(module => `<label class="product-detail-module-option"><input type="checkbox" name="task-product-detail-module" value="${module.id}" ${selectedIds.includes(module.id) ? 'checked' : ''} /><span><em>${String(module.order).padStart(2, '0')}</em><span><small>${module.phase} · ${module.badge}${module.required ? ' · 建议保留' : ''}</small><strong>${module.title}</strong></span><i data-lucide="grip-vertical"></i></span></label>`).join('')}</div>
+    <div class="product-detail-gpt-lock"><i data-lucide="${state.productDetailDemoLoaded ? 'flask-conical' : 'sparkles'}"></i><span><strong>${state.productDetailDemoLoaded ? '当前为模拟演示提交' : '生图优先：Kie.ai GPT Image 2'}</strong><small>${state.productDetailDemoLoaded ? '点击底部提交会创建 12 个本地模拟模块，不调用、不扣除 Kie.ai 额度。重新进入产品详情页并上传真实资料后恢复正式生图。' : 'GPT 负责视觉模块生成与图文理解；商品参数、尺码、认证和功能结论仍只取自运营上传资料。'}</small></span></div>
+  </section>`;
+}
+
+function loadProductDetailDemoData() {
+  const product = productCatalog.find(item => item.id === PRODUCT_DETAIL_DEMO_DATA.productId) || availableBrandProducts()[0];
+  if (!product) return showToast('当前没有可用于演示的已启用商品', 'package-x');
+
+  state.createMode = 'product-detail';
+  state.activeCreateTaskId = '';
+  state.createResultProductId = '';
+  state.createResultCandidateIndex = 0;
+  state.createProductId = product.id;
+  state.createProductIds = [product.id];
+  state.uploadedSources = true;
+  state.sourceProductId = product.id;
+  state.sourceProductIds = [product.id];
+  state.selectedSourceIds = productSourceIds(product);
+  state.originalImages = [];
+  state.originalImageNames = [];
+  state.originalImageViews = [];
+
+  PRODUCT_DETAIL_UPLOAD_GROUPS.forEach(group => {
+    const key = `productDetail${group.id[0].toUpperCase()}${group.id.slice(1)}Images`;
+    const demoGroup = PRODUCT_DETAIL_DEMO_DATA[group.id] || { images: [], names: [] };
+    state[key] = [...demoGroup.images];
+    state[`${key}Names`] = [...demoGroup.names];
+  });
+
+  state.productDetailModuleIds = [...PRODUCT_DETAIL_DEMO_DATA.modules];
+  state.productDetailSellingPoints = PRODUCT_DETAIL_DEMO_DATA.sellingPoints;
+  state.productDetailFacts = PRODUCT_DETAIL_DEMO_DATA.facts;
+  state.productDetailSizeNotes = PRODUCT_DETAIL_DEMO_DATA.sizeNotes;
+  state.productDetailDemoLoaded = true;
+  state.generationPrompts['product-detail'] = defaultGenerationPrompt(createModes.find(mode => mode.id === 'product-detail'));
+  state.kieModelByMode['product-detail'] = 'gpt-image-2-image-to-image';
+
+  setView('create');
+  return showToast('完整演示数据已载入；点击提交会创建本地模拟结果，不调用 Kie.ai', 'database-zap');
+}
+
+function productDetailDemoResultImage(moduleId) {
+  const resultByModule = {
+    hero: images.demoScene,
+    'selling-overview': './assets/product-detail/demo-product-data.png',
+    'design-fit': images.demoTryon,
+    'craft-details': images.demoDetail,
+    'down-spec': './assets/product-detail/demo-product-data.png',
+    'warm-tech': './assets/product-detail/demo-product-data.png',
+    'fabric-lining': images.demoDetail,
+    colorways: images.demoWhite,
+    'product-info': './assets/product-detail/demo-product-data.png',
+    'size-guide': './assets/product-detail/demo-size-guide.png',
+    'model-reference': images.demoTryon,
+    'look-gallery': images.demoScene
+  };
+  return resultByModule[moduleId] || images.demoDetail;
+}
+
+function selectedGarmentStructure() {
+  const task = activeCreateTask();
+  return document.getElementById('task-garment-structure')?.value || task?.garmentStructure || task?.hoodType || state.garmentStructure || state.whiteHoodType || 'reference';
+}
+
+function selectedGarmentVolume(task = activeCreateTask(), useCurrentInputs = true) {
+  const selected = useCurrentInputs ? document.getElementById('task-garment-volume')?.value : '';
+  const id = selected || task?.garmentVolume || state.garmentVolume || 'reference';
+  return GARMENT_VOLUME_OPTIONS.find(item => item.id === id) || GARMENT_VOLUME_OPTIONS.find(item => item.id === 'reference') || GARMENT_VOLUME_OPTIONS[0];
+}
+
+function whiteViewSet(id) {
+  return WHITE_VIEW_SETS.find(item => item.id === id) || WHITE_VIEW_SETS[0];
+}
+
+function selectedWhiteViewSet(task = activeCreateTask(), useCurrentInputs = true) {
+  const selected = useCurrentInputs ? document.querySelector('input[name="task-white-view-set"]:checked')?.value : '';
+  return whiteViewSet(selected || task?.whiteViewSet || state.whiteViewSet || 'standard-3');
+}
+
+function whiteSubjectScale(id) {
+  return WHITE_SUBJECT_SCALE_OPTIONS.find(item => item.id === String(id || '')) || WHITE_SUBJECT_SCALE_OPTIONS[1];
+}
+
+function selectedWhiteSubjectScale(task = activeCreateTask(), useCurrentInputs = true) {
+  const selected = useCurrentInputs ? document.getElementById('task-white-subject-scale')?.value : '';
+  return whiteSubjectScale(selected || task?.whiteSubjectScale || state.whiteSubjectScale || '74');
+}
+
+function selectedFourKStrategy() {
+  const task = activeCreateTask();
+  return document.getElementById('task-four-k-strategy')?.value || task?.fourKStrategy || state.fourKStrategy || 'clean-two-pass';
+}
+
+function garmentStructurePrompt(structure = selectedGarmentStructure()) {
+  return GARMENT_STRUCTURE_OPTIONS.find(item => item.id === structure)?.prompt || GARMENT_STRUCTURE_OPTIONS[0].prompt;
+}
+
+function completeGenerationPromptVariants(mode, basePrompt) {
+  const task = activeCreateTask();
+  const product = selectedCreateProducts()[0];
+  const productName = product?.name || task?.productNames?.[0] || task?.name || document.getElementById('task-name')?.value || '当前商品';
+  const referenceCount = Math.max(1, Number(state.originalImages?.length || task?.originalImageCount || 0) + (product?.image ? 1 : 0));
+  const digitalModel = modelItems.find(item => item.id === (document.getElementById('task-digital-model')?.value || state.createDigitalModelId));
+  const pose = poseItems.find(item => item.id === (document.getElementById('task-pose')?.value || state.createPoseId));
+  if (mode?.id === 'white') {
+    const structurePrompt = garmentStructurePrompt();
+    const volume = selectedGarmentVolume(task);
+    const viewSet = selectedWhiteViewSet(task);
+    const scale = selectedWhiteSubjectScale(task);
+    const sanitizedBasePrompt = sanitizeWhiteGenerationPrompt(basePrompt);
+    const selectedResolution = document.getElementById('task-resolution')?.value || task?.resolution || state.kieResolution || '2K';
+    const usesCleanFourK = selectedResolution === '4K' && selectedFourKStrategy() === 'clean-two-pass';
+    const referenceViews = (state.originalImages?.length ? state.originalImages : task?.originalImages || []).map((_, index) =>
+      state.originalImageViews?.[index] || task?.originalImageViews?.[index] || inferProductReferenceView(state.originalImageNames?.[index] || task?.originalImageNames?.[index], index)
+    );
+    const hasBackReference = referenceViews.includes('back');
+    const viewRules = {
+      front: '正面视图：镜头严格位于商品正前方，左右对称，完整展示正面门襟、口袋、Logo 与正面结构。',
+      left: '左侧视图：将同一商品向左水平旋转 90 度，完整展示左侧轮廓、厚度、袖型或袖窿、衣长和侧缝，不得混入正面或背面。',
+      right: '右侧视图：将同一商品向右水平旋转 90 度，完整展示右侧轮廓、厚度、袖型或袖窿、衣长和侧缝，不得镜像复制左侧细节。',
+      back: `背面视图：把同一件商品水平旋转 180 度，镜头严格位于商品正后方，只展示真实后背；正面拉链、门襟、口袋、胸标和正面装饰必须完全不可见。完整展示后背版型、后背绗线、帽子与后领连接、侧缝和下摆，禁止生成“背面身体但保留正面部件”的伪背面。${hasBackReference ? '已提供真实背面参考，必须以背面参考为最高结构依据，不得被正面参考覆盖。' : '当前没有真实背面参考，只能进行保守重建：不得虚构未经参考确认的后背 Logo、口袋、装饰、拼接或特殊绗线。'}`
+    };
+    const views = viewSet.views.map(view => ({ ...view, rule: `${viewRules[view.id]} 画面必须是无人、无人台、无人体痕迹的纯商品静物图。` }));
+    const assemblePrompt = (view, prompt, count) => [
+      `以提供的 ${count} 张参考图中的“${productName}”为唯一商品依据。`,
+      prompt,
+      whiteReferenceIsolationRule,
+      view.rule,
+      structurePrompt,
+      volume.prompt,
+      garmentSurfaceWrinklePrompt,
+      scale.prompt,
+      '强制一致性要求：必须保持商品颜色、版型、Logo、拉链、口袋、领型、帽子有无、绗线和面料质感完全一致。',
+      '质感验收要求：轮廓有型但不重做版型，填充蓬松但不过度鼓胀，面料、绗线、门襟、拉链、口袋和边缘清晰可读。',
+      '强制完整性要求：商品必须完整入镜，四周保留安全留白，商品最高点、领口、袖口、侧缝和下摆均不得被裁切或超出画布。',
+      '强制纯净要求：画面只能出现一件商品。绝对禁止人物、模特、儿童、成人、面部、头发、头颈、皮肤、手、脚、四肢、身体局部、人体轮廓、人体倒影、假人模特、隐形人台、人台残留、衣架、支架以及任何人形阴影；不得用人体穿着或撑起衣服。',
+      '每张图只展示一个视角、一个商品，不得拼图、分屏或同时出现多个角度。',
+      whiteBackgroundIntegrityRule,
+      whiteOutputInspectionRule,
+      '不得增加文字、价格、促销标签、道具或未经确认的功能元素。若画面出现人物、人体痕迹或背景污染，必须重新生成纯商品版本。'
+    ].filter(Boolean).join(' ');
+    const draftVariants = views.map(view => ({
+      ...view,
+      label: usesCleanFourK ? `${view.label} 2K 纯净底稿` : view.label,
+      prompt: assemblePrompt(view, sanitizedBasePrompt, referenceCount)
+    }));
+    if (!usesCleanFourK) return draftVariants;
+    return [
+      ...draftVariants,
+      ...views.map(view => ({
+        ...view,
+        id: `${view.id}-4k-final`,
+        label: `${view.label} 原生 4K 定稿`,
+        prompt: assemblePrompt(view, whiteNativeFourKRefinePrompt, 1)
+      }))
+    ];
+  }
+  if (mode?.id === 'tryon') {
+    const presentation = selectedTryonPresentation(task);
+    const shotSet = selectedTryonShotSet(task);
+    const whiteReference = selectedTryonWhiteReference(task);
+    const overriddenPrompt = applyTryonSettingsToPrompt(basePrompt, presentation);
+    return shotSet.shots.map(shot => ({
+      id: shot.id,
+      label: `${shotSet.label} · ${shot.label}`,
+      prompt: [
+        `使用商品参考图中的“${productName}”。`,
+        overriddenPrompt,
+        `当前拍摄套组：${shotSet.label}；当前镜头：${shot.label}。${shot.prompt}`,
+        `指定童模：${digitalModel?.name || task?.digitalModelName || '所选欧美童模'}。首张使用系统匹配的姿势参考建立定妆；后续镜头只沿用首张人物、穿搭和背景，动作与景别按当前镜头文字硬约束执行。`,
+        digitalModel?.stylingReferenceImage || task?.stylingReferenceImage
+          ? `PDF 穿搭参考：${digitalModel?.stylingReferenceName || task?.stylingReferenceName || '已绑定搭配'}。${digitalModel?.stylingReferenceInstruction || task?.stylingReferenceInstruction || '只用于锁定内搭、下装、袜鞋和配饰，不得覆盖模特身份或商品外套。'}`
+          : '',
+        whiteReference ? `商品参考来源：${whiteReference.name}，按正面、侧面、背面三视图共同锁定商品。` : '商品参考来源：当前单品原图或运营上传原图。',
+        '商品图、模特图、穿搭图和姿势图必须严格隔离用途：商品图只决定外套；模特图只决定人物身份；穿搭图只决定内搭、下装、袜鞋与配饰；姿势图只决定动作。不得交叉复制其他参考图中的人物、外套或背景。',
+        '人物与整套穿搭连续性硬锁定：首张生成图作为本套组唯一的定妆基准。后续每张必须保持同一童模、同一脸部五官、同一发型、同一身形比例、同一肤色、同一内搭、同一下装、同一袜子、同一鞋、同一配饰，以及完全一致的颜色、材质和搭配方式；不得出现相似但不同的模特。',
+        faceIdentityRealismPrompt,
+        bodyProportionPreservationPrompt,
+        '棚拍背景连续性硬锁定：后续每张必须逐项复制首张的背景颜色与纹理、地面材质、背景与地面交界、灯光方向、亮度、色温、曝光、阴影软硬和相机成像质感。仅允许当前镜头指定的视角、动作和套组拉链状态变化，不得更换摄影棚、背景或灯光方案。',
+        '标准棚拍环境：使用同一白色无影墙，背景到地面过渡干净，光线柔和、自然、略偏暖；阴影轻而有方向，禁止脏点、杂色、硬折线、过曝和重黑硬影。',
+        '强制版型锁定：商品三视图优先级最高，肩线、胸围轮廓、衣长、袖长、下摆宽度、充绒体积、分割比例和绗线间距不得改变。版型选项只用于选择合适的穿着松量，禁止重做纸样。',
+        '强制材质锁定：保持参考图中的面料组织、厚薄、蓬松度、哑光或光泽、褶皱方式、走线和填充质感，不得替换成其他面料、塑料感、皮革感或过度磨皮。',
+        presentation.volume.prompt,
+        garmentSurfaceWrinklePrompt,
+        '除明确选择的拉链开合状态外，必须保持商品颜色、Logo、拉链结构、拉头、门襟、口袋、帽型和绗线完全一致。',
+        shot.framing === 'half'
+          ? '半身景别硬锁定：构图范围从头顶到大腿中部，头部、双臂、衣服领口到下摆及口袋必须完整入镜；腿部和鞋不要求入镜。不得裁成胸像、头像或商品局部特写。'
+          : '全身景别硬锁定：必须从头顶到鞋底完整入镜，头部、双臂、衣服、腿部和鞋均不得被裁切；人物高度约占画面 72% 至 80%，四周保留稳定安全留白。',
+        '输出前逐项自检：同一模特、同一脸、同一发型、同一头身比、肩宽、躯干长度、腿身比与关节位置、同一商品、同一内搭与下装、同一鞋袜配饰、同一背景与灯光；商品轮廓有型、羽绒蓬松、材质清晰、镜头景别正确。任一项变化都必须先修正再输出。',
+        '不得生成成人模特或非欧美童模，不得改变商品结构，不得增加文字、价格或促销标签。'
+      ].filter(Boolean).join(' ')
+    }));
+  }
+  if (mode?.id === 'detail') {
+    const focus = selectedDetailFocus(task);
+    return [{
+      id: 'detail',
+      label: `服装细节图 · ${focus.label.replace('（推荐）', '')}`,
+      prompt: buildDetailWorkflowPrompt(basePrompt, focus)
+    }];
+  }
+  if (mode?.id === 'product-detail') {
+    return selectedProductDetailModules(task).map(module => ({
+      id: module.id,
+      label: `${String(module.order).padStart(2, '0')} · ${module.title}`,
+      prompt: buildProductDetailModulePrompt(basePrompt, module, task)
+    }));
+  }
+  return [];
+}
+
+function renderCompletePromptPreview(mode, basePrompt) {
+  const variants = completeGenerationPromptVariants(mode, basePrompt);
+  if (!variants.length) return '';
+  return `<section id="complete-generation-prompts" class="complete-generation-prompts full"><header><span><strong>模型最终收到的完整提示词</strong><small>包含可编辑内容和系统强制规则</small></span><b>${variants.length} 条</b></header><div>${variants.map(variant => `<article><div><strong>${escapeHtml(variant.label)}</strong><small>${variant.prompt.length} 字</small></div><pre>${escapeHtml(variant.prompt)}</pre></article>`).join('')}</div></section>`;
+}
+
+function updateCompletePromptPreview() {
+  const mode = activeCreateMode();
+  const preview = document.getElementById('complete-generation-prompts');
+  const field = document.getElementById('task-generation-prompt');
+  if (!mode?.apiModel || !preview || !field) return;
+  preview.outerHTML = renderCompletePromptPreview(mode, field.value.trim());
+}
 
 function activeCreateMode() {
   return createModes.find(mode => mode.id === state.createMode) || null;
@@ -131,13 +671,14 @@ const assetItems = [
 }));
 
 const templateItems = [
-  { id: 'tpl-01', image: images.blue, title: '标准白底图 02', description: '抠图、纯白背景、居中构图与柔和底部阴影', usage: 286, status: '已启用', type: '白底图' },
+  { id: 'tpl-01', image: images.blue, title: '标准白底图 02', description: '抠图、零阴影纯白背景与居中构图', usage: 286, status: '已启用', type: '白底图' },
   { id: 'tpl-02', image: images.demoScene, title: '雪地场景主图 01', description: '欧美童模冬季雪景、商品主体保护与渠道安全留白', usage: 124, status: '已启用', type: '场景图', prompt: '使用欧美童模（欧美面孔、自然儿童比例）展示商品，置于真实冬季雪地场景；保持商品颜色、版型、拉链、口袋与绗线一致，并为渠道文案预留安全区。', negativePrompt: '不得生成成人模特或非欧美童模；禁止改变商品颜色、版型、Logo、拉链、口袋和绗线；禁止遮挡商品主体。' },
   { id: 'tpl-03', image: images.night, title: '商品细节特写 03', description: '面料、拉链、绗线与帽型局部放大', usage: 98, status: '已启用', type: '详情图' },
   { id: 'tpl-04', image: images.coral, title: '保暖卖点详情 03', description: '模块化卖点区、参数位与商品细节组合', usage: 76, status: '已启用', type: '详情图' },
   { id: 'tpl-05', image: images.lime, title: '全渠道比例适配', description: '1:1、3:4、4:3 与 16:9 智能扩图', usage: 215, status: '草稿', type: '尺寸适配' },
   { id: 'tpl-06', image: images.coral, title: '上新活动主图 02', description: '活动信息位、卖点留白与受控背景替换', usage: 61, status: '草稿', type: '活动图' },
-  { id: 'tpl-07', image: images.demoTryon, title: '欧美童模上身 01', description: '欧美数字童模、正面站姿、版型与商品颜色保护', usage: 42, status: '已启用', type: '模特图', prompt: '使用欧美童模（欧美面孔、自然儿童比例）正面自然站立并完整穿着商品；保持商品颜色、版型、帽型、拉链、口袋与绗线完全一致，棚拍光线自然。', negativePrompt: '不得生成成人模特或非欧美童模；禁止改变商品颜色、版型、Logo、拉链、口袋和绗线；禁止夸张姿势和不自然肢体。' }
+  { id: 'tpl-07', image: images.demoTryon, title: '欧美童模上身 01', description: '欧美数字童模、专业姿势、版型与商品颜色保护', usage: 42, status: '已启用', type: '模特图', prompt: '使用欧美童模（欧美面孔、自然儿童比例）按所选姿势完整穿着商品；保持商品颜色、版型、帽型、拉链、口袋与绗线完全一致，并按照已选版型、衣长、神态和棚拍灯光完成专业服装目录拍摄。', negativePrompt: '不得生成成人模特或非欧美童模；禁止改变商品颜色、版型、Logo、拉链、口袋和绗线；禁止夸张姿势、不自然肢体或成人化神态。' },
+  { id: 'tpl-08', image: images.demoDetail, title: '雪中飞 KIDS 羽绒服详情页 01', description: '淘系顺序：首屏、卖点、版型工艺、羽绒科技、参数尺码与连续 LOOK', usage: 0, status: '已启用', type: '产品详情页', prompt: '按雪中飞 KIDS 羽绒服详情页调研顺序生成独立纵向模块；商品与数据真实性优先，页面视觉统一，卖点、参数和尺码只使用运营确认资料。', negativePrompt: '禁止串款、改色、改变商品结构、虚构功能科技认证、编造参数尺码、输出乱码或未经授权的价格促销信息。' }
 ];
 
 const modelItems = [
@@ -146,14 +687,80 @@ const modelItems = [
   { id: 'ai-kid-003', code: 'KID-M03', name: 'Leo', image: images.modelBoyMiddle, resultImage: images.tryonLime, ageGroup: '7-10 岁', age: 9, gender: '男', style: '欧美运动', hair: '浅棕短发', poseCount: 8, usage: 67, status: '已启用', favorite: true, version: 'ID v1.5', quality: 98, created: '7 月 20 日', note: '欧美童模，纯白棚拍底图，适合下装与机能单品展示。' },
   { id: 'ai-kid-004', code: 'KID-M04', name: 'Sophie', image: images.modelGirlMiddle, ageGroup: '7-10 岁', age: 10, gender: '女', style: '欧美清新', hair: '浅金马尾', poseCount: 7, usage: 53, status: '已启用', favorite: false, version: 'ID v1.4', quality: 97, created: '7 月 20 日', note: '欧美童模，纯白棚拍底图，适合马甲与侧身版型展示。' },
   { id: 'ai-kid-005', code: 'KID-M05', name: 'Finn', image: images.modelBoyOlder, ageGroup: '11-14 岁', age: 13, gender: '男', style: '欧美运动', hair: '深金短发', poseCount: 6, usage: 31, status: '已启用', favorite: false, version: 'ID v1.1', quality: 95, created: '7 月 20 日', note: '欧美大童模特，纯白棚拍底图，适合裤装与层搭展示。' },
-  { id: 'ai-kid-006', code: 'KID-M06', name: 'Clara', image: images.modelGirlOlder, ageGroup: '11-14 岁', age: 14, gender: '女', style: '欧美简约', hair: '赤棕中长发', poseCount: 6, usage: 28, status: '草稿', favorite: false, version: 'ID v1.0', quality: 94, created: '7 月 20 日', note: '欧美大童模特，纯白棚拍底图，适合针织与城市简约单品。' }
+  { id: 'ai-kid-006', code: 'KID-M06', name: 'Clara', image: images.modelGirlOlder, ageGroup: '11-14 岁', age: 14, gender: '女', style: '欧美简约', hair: '赤棕中长发', poseCount: 6, usage: 28, status: '草稿', favorite: false, version: 'ID v1.0', quality: 94, created: '7 月 20 日', note: '欧美大童模特，纯白棚拍底图，适合针织与城市简约单品。' },
+  { id: 'ai-kid-007', code: 'KID-M07', name: 'Oliver', image: images.modelBoyStudioFront, ageGroup: '7-10 岁', age: 8, gender: '男', style: '欧美棚拍', hair: '浅棕短发', poseCount: 4, usage: 0, status: '已启用', favorite: false, version: 'ID v2.0', quality: 98, created: '7 月 28 日', note: 'Nano Banana Pro 生成。正面标准展示，表情沉稳，适合基础上装与版型对比。' },
+  { id: 'ai-kid-008', code: 'KID-M08', name: 'Ella', image: images.modelGirlStudio45, ageGroup: '7-10 岁', age: 9, gender: '女', style: '欧美棚拍', hair: '浅金低马尾', poseCount: 4, usage: 0, status: '已启用', favorite: false, version: 'ID v2.0', quality: 98, created: '7 月 28 日', note: 'Nano Banana Pro 生成。45 度自然站姿与轻微微笑，适合侧身版型展示。' },
+  { id: 'ai-kid-009', code: 'KID-M09', name: 'Mason', image: images.modelBoyStudioWalk, ageGroup: '11-14 岁', age: 12, gender: '男', style: '欧美棚拍', hair: '深金短发', poseCount: 4, usage: 0, status: '已启用', favorite: false, version: 'ID v2.0', quality: 98, created: '7 月 28 日', note: 'Nano Banana Pro 生成。受控自然行走姿态，适合机能款与中长款动态展示。' },
+  { id: 'ai-kid-010', code: 'KID-M10', name: 'Ruby', image: images.modelGirlStudioSide, ageGroup: '11-14 岁', age: 12, gender: '女', style: '欧美棚拍', hair: '赤棕中长发', poseCount: 4, usage: 0, status: '已启用', favorite: false, version: 'ID v2.0', quality: 98, created: '7 月 28 日', note: 'Nano Banana Pro 生成。三分之四侧身与自然神态，适合修身与中长款轮廓展示。' },
+  {
+    id: 'look-plan-ivan',
+    code: 'LOOK-IVAN',
+    name: 'Ivan',
+    image: images.modelIvanMaster,
+    stylingReferenceImage: images.stylingIvanT6059,
+    stylingReferenceName: 'PDF T-6059 男童搭配',
+    stylingReferenceInstruction: '只采用搭配页右侧方案中的浅蓝衬衫、米色麻花针织内搭、驼色宽松长裤和米色低帮鞋；忽略搭配页人物的脸、身体、姿势、帽子、商品外套和背景。',
+    ageGroup: '11-14 岁',
+    age: 12,
+    gender: '男',
+    style: '欧美自然 · PDF 指定',
+    hair: '浅棕自然卷发',
+    poseCount: 6,
+    usage: 0,
+    status: '已启用',
+    favorite: true,
+    version: 'LOOK 2026',
+    quality: 99,
+    created: '7 月 30 日',
+    sourceLabel: 'LOOK 拍摄执行方案',
+    note: 'PDF 指定男模。生成时自动绑定 T-6059 男童内搭、下装与鞋履参考，脸部以 Ivan 母版为唯一依据。'
+  },
+  {
+    id: 'look-plan-kamila',
+    code: 'LOOK-KAMILA',
+    name: 'Kamila',
+    image: images.modelKamilaMaster,
+    stylingReferenceImage: images.stylingKamilaT6059,
+    stylingReferenceName: 'PDF T-6059 女童搭配',
+    stylingReferenceInstruction: '只采用搭配页最右侧方案中的浅紫针织内搭、白色小翻领、浅灰针织短裙、米色罗纹袜套和白棕系带鞋；忽略搭配页人物的脸、身体、姿势、眼镜、手袋、商品外套和背景。',
+    ageGroup: '11-14 岁',
+    age: 11,
+    gender: '女',
+    style: '欧美自然 · PDF 指定',
+    hair: '棕色长卷发',
+    poseCount: 6,
+    usage: 0,
+    status: '已启用',
+    favorite: true,
+    version: 'LOOK 2026',
+    quality: 99,
+    created: '7 月 30 日',
+    sourceLabel: 'LOOK 拍摄执行方案',
+    note: 'PDF 指定女模。生成时自动绑定 T-6059 女童内搭、下装与鞋履参考，脸部以 Kamila 母版为唯一依据。'
+  }
 ];
 
 const poseItems = [
   { id: 'pose-front', name: '正面自然站立', image: images.modelBoySmall, ageGroup: '全年龄段', type: '标准展示', usage: 128, status: '已启用' },
   { id: 'pose-pocket', name: '双手轻放裤袋', image: images.modelBoyMiddle, ageGroup: '7-14 岁', type: '机能展示', usage: 86, status: '已启用' },
   { id: 'pose-side', name: '45 度侧身', image: images.modelGirlMiddle, ageGroup: '7-14 岁', type: '版型展示', usage: 74, status: '已启用' },
-  { id: 'pose-straight', name: '大童正面站姿', image: images.modelGirlOlder, ageGroup: '11-14 岁', type: '长款展示', usage: 43, status: '已启用' }
+  { id: 'pose-straight', name: '大童正面站姿', image: images.modelGirlOlder, ageGroup: '11-14 岁', type: '长款展示', usage: 43, status: '已启用' },
+  { id: 'pose-softbox-front', name: '正面标准展示（柔光）', image: images.modelBoyStudioFront, ageGroup: '7-10 岁', type: '基础版型', usage: 0, status: '已启用', expression: '沉稳自然', lighting: '双柔光棚拍' },
+  { id: 'pose-45-silhouette', name: '45 度版型展示', image: images.modelGirlStudio45, ageGroup: '7-10 岁', type: '侧身版型', usage: 0, status: '已启用', expression: '轻微微笑', lighting: '柔和主辅光' },
+  { id: 'pose-walk-controlled', name: '受控自然行走', image: images.modelBoyStudioWalk, ageGroup: '11-14 岁', type: '动态展示', usage: 0, status: '已启用', expression: '专注平静', lighting: '高显色柔光' },
+  { id: 'pose-three-quarter-side', name: '三分之四侧身回望', image: images.modelGirlStudioSide, ageGroup: '11-14 岁', type: '中长款轮廓', usage: 0, status: '已启用', expression: '自信自然', lighting: '定向柔光与轮廓光' },
+  { id: 'pose-contrapposto-kid', name: '轻重心转移', image: './assets/models/pose-girl-7-contrapposto-v1.png', ageGroup: '3-10 岁', type: '休闲正面', usage: 0, status: '已启用', expression: '沉稳自然', lighting: '标准双柔光' },
+  { id: 'pose-clean-profile', name: '标准侧面轮廓', image: './assets/models/pose-boy-10-profile-v1.png', ageGroup: '7-14 岁', type: '侧面结构', usage: 0, status: '已启用', expression: '沉稳自然', lighting: '轮廓展示柔光' },
+  { id: 'pose-back-three-quarter', name: '三分之四背面回望', image: './assets/models/pose-girl-11-back-45-v2.png', ageGroup: '7-14 岁', type: '背部版型', usage: 0, status: '已启用', expression: '自信中性', lighting: '标准双柔光' },
+  { id: 'pose-sleeve-readability', name: '袖型自然展示', image: './assets/models/pose-boy-8-sleeve-display-v1.png', ageGroup: '3-10 岁', type: '袖型细节', usage: 0, status: '已启用', expression: '沉稳自然', lighting: '标准双柔光' },
+  { id: 'pose-step-turn', name: '自然行走转身', image: './assets/models/pose-girl-9-step-turn-v1.png', ageGroup: '7-14 岁', type: '动态轮廓', usage: 0, status: '已启用', expression: '轻微微笑', lighting: '标准双柔光' },
+  { id: 'pose-hem-check', name: '下摆版型展示', image: './assets/models/pose-boy-12-jacket-check-v1.png', ageGroup: '11-14 岁', type: '外套下摆', usage: 0, status: '已启用', expression: '自信中性', lighting: '轮廓展示柔光' },
+  { id: 'pose-playful-skip', name: '童趣小跳步', image: './assets/models/pose-playful-girl-7-skip-v2.png', ageGroup: '3-10 岁', type: '童趣动态', usage: 0, status: '已启用', expression: '开朗自然', lighting: '标准双柔光' },
+  { id: 'pose-playful-lean', name: '藏手好奇前倾', image: './assets/models/pose-playful-boy-8-lean-v1.png', ageGroup: '3-10 岁', type: '童趣互动', usage: 0, status: '已启用', expression: '好奇微笑', lighting: '标准双柔光' },
+  { id: 'pose-playful-toe-tap', name: '侧向轻点步', image: './assets/models/pose-playful-girl-9-toe-tap-v1.png', ageGroup: '7-14 岁', type: '童趣站姿', usage: 0, status: '已启用', expression: '轻微微笑', lighting: '标准双柔光' },
+  { id: 'pose-playful-airplane', name: '小飞机展开', image: './assets/models/pose-playful-boy-10-airplane-v1.png', ageGroup: '7-14 岁', type: '童趣动态', usage: 0, status: '已启用', expression: '开朗自然', lighting: '标准双柔光' },
+  { id: 'pose-playful-turn-run', name: '回头轻快步', image: './assets/models/pose-playful-girl-11-turn-run-v1.png', ageGroup: '7-14 岁', type: '童趣动态', usage: 0, status: '已启用', expression: '自然笑容', lighting: '标准双柔光' },
+  { id: 'pose-playful-wave', name: '交叉步轻挥手', image: './assets/models/pose-playful-boy-12-wave-v1.png', ageGroup: '11-14 岁', type: '童趣互动', usage: 0, status: '已启用', expression: '友好微笑', lighting: '标准双柔光' }
 ];
 
 const sceneItems = [
@@ -193,7 +800,7 @@ function isSuperAdmin() {
 
 const rolePermissions = {
   超级管理员: { views: ['dashboard', 'tasks', 'create', 'assets', 'shooting', 'templates', 'brand', 'analytics', 'admin', 'settings'], actions: null },
-  运营操作员: { views: ['dashboard', 'tasks', 'create', 'assets', 'shooting', 'templates'], actions: ['open-create', 'choose-create-mode', 'reset-create-mode', 'resume-create-task', 'create-result-product', 'create-result-candidate', 'create-result-select', 'create-result-delivery', 'batch-upload', 'upload-source', 'submit-task', 'submit-page-task', 'save-task-draft', 'bulk-pause', 'bulk-retry', 'pause-task', 'retry-task', 'complete-generation', 'duplicate-task', 'reuse-asset', 'use-brand-product', 'favorite', 'deliver-asset', 'download', 'export-assets', 'use-template', 'shooting-use', 'shooting-favorite', 'select-task-candidate', 'archive-task'] },
+  运营操作员: { views: ['dashboard', 'tasks', 'create', 'assets', 'shooting', 'templates'], actions: ['open-create', 'choose-create-mode', 'reset-create-mode', 'reset-generation-prompt', 'resume-create-task', 'create-result-product', 'create-result-candidate', 'regenerate-result-image', 'create-result-select', 'create-result-delivery', 'clear-detail-reference', 'batch-upload', 'upload-source', 'submit-task', 'submit-page-task', 'save-task-draft', 'bulk-pause', 'bulk-retry', 'pause-task', 'retry-task', 'complete-generation', 'duplicate-task', 'reuse-asset', 'use-brand-product', 'favorite', 'deliver-asset', 'download', 'export-assets', 'use-template', 'shooting-use', 'shooting-favorite', 'select-task-candidate', 'archive-task'] },
   选图归档员: { views: ['dashboard', 'tasks', 'assets'], actions: ['open-task', 'select-task-candidate', 'archive-task', 'download', 'export-assets', 'favorite', 'asset-detail', 'locate-asset-task', 'view-task-assets'] },
   内容管理员: { views: ['dashboard', 'tasks', 'assets', 'shooting', 'templates', 'brand'], actions: ['open-create', 'use-template', 'new-template', 'submit-template-draft', 'template-import', 'brand-edit', 'save-brand', 'upload-brand-assets', 'shooting-use', 'asset-detail', 'download'] },
   数据查看员: { views: ['dashboard', 'assets', 'analytics'], actions: ['asset-detail', 'locate-asset-task', 'view-task-assets'] }
@@ -228,6 +835,11 @@ const sharedInterfaceActions = new Set([
   'reset-brand-product-search',
   'asset-detail',
   'locate-asset-task',
+  'preview-result-image',
+  'preview-result-previous',
+  'preview-result-next',
+  'download-result-image',
+  'revalidate-kie-results',
   'view-task-assets',
   'template-filter',
   'reset-template-filters',
@@ -235,6 +847,8 @@ const sharedInterfaceActions = new Set([
   'shooting-reset',
   'clear-products',
   'clear-original-images',
+  'clear-product-detail-asset',
+  'load-product-detail-demo',
   'open-shooting-picker',
   'choose-shooting-asset',
   'preview-create-mode'
@@ -320,16 +934,17 @@ function selectedProductIdsFromForm(prefix) {
 function renderProductPicker(prefix, compact = false) {
   const products = availableBrandProducts();
   const selectedIds = new Set(state.createProductIds || []);
+  const singleSelect = prefix === 'task' && ['detail', 'product-detail'].includes(activeCreateMode()?.id);
   const categories = [...productPartOrder.filter(category => products.some(product => product.category === category)), ...new Set(products.map(product => product.category || '未分类').filter(category => !productPartOrder.includes(category)))];
   if (!products.length) return `<div class="template-asset-note"><i data-lucide="package-x"></i><span>品牌资产库暂无可用单品，可继续创建不关联单品的任务。</span></div>`;
   return `<details class="product-picker-dropdown ${compact ? 'is-compact' : ''}" data-product-picker="${prefix}">
-    <summary class="product-picker-trigger"><span><strong data-product-selected-label>${selectedIds.size ? `已选 ${selectedIds.size} 件单品` : '从单品库选择'}</strong><small>按部位筛选，可多选</small></span><i data-lucide="chevron-down"></i></summary>
+    <summary class="product-picker-trigger"><span><strong data-product-selected-label>${selectedIds.size ? `已选 ${selectedIds.size} 件单品` : '从单品库选择'}</strong><small>${singleSelect ? '可选，仅关联 1 个 SKU' : '按部位筛选，可多选'}</small></span><i data-lucide="chevron-down"></i></summary>
     <div class="product-picker-menu"><div class="product-picker-summary"><span>已选 <strong data-product-selected-count>${selectedIds.size}</strong> 件</span><button type="button" data-action="clear-products" data-prefix="${prefix}" ${selectedIds.size ? '' : 'disabled'}>清空</button></div>
     <div class="product-picker-groups">${categories.map(category => {
       const items = products.filter(product => (product.category || '未分类') === category);
-      return `<section class="product-picker-group"><header><span>${escapeHtml(category.replace('儿童', ''))}</span><small>${items.length} 件</small></header><div class="product-picker-options">${items.map(product => `<label class="product-choice"><input type="checkbox" name="${prefix}-products" value="${escapeHtml(product.id)}" ${selectedIds.has(product.id) ? 'checked' : ''} /><span class="product-choice-card"><span class="product-choice-image"><img src="${escapeHtml(product.image || images.productTop)}" alt="${escapeHtml(product.name)} 白底商品图" /></span><span class="product-choice-copy"><strong>${escapeHtml(product.name)}</strong><small>${escapeHtml(product.sku)}</small><em>${escapeHtml(product.color || '未设置颜色')}</em></span><span class="product-choice-check"><i data-lucide="check"></i></span></span></label>`).join('')}</div></section>`;
+      return `<section class="product-picker-group"><header><span>${escapeHtml(category.replace('儿童', ''))}</span><small>${items.length} 件</small></header><div class="product-picker-options">${items.map(product => `<label class="product-choice"><input type="${singleSelect ? 'radio' : 'checkbox'}" name="${prefix}-products" value="${escapeHtml(product.id)}" ${selectedIds.has(product.id) ? 'checked' : ''} /><span class="product-choice-card"><span class="product-choice-image"><img src="${escapeHtml(product.image || images.productTop)}" alt="${escapeHtml(product.name)} 白底商品图" /></span><span class="product-choice-copy"><strong>${escapeHtml(product.name)}</strong><small>${escapeHtml(product.sku)}</small><em>${escapeHtml(product.color || '未设置颜色')}</em></span><span class="product-choice-check"><i data-lucide="check"></i></span></span></label>`).join('')}</div></section>`;
     }).join('')}</div>
-    <small class="field-help">不选择时将创建无单品任务。</small></div>
+    <small class="field-help">${singleSelect ? (activeCreateMode()?.id === 'product-detail' ? '不关联 SKU 时必须上传商品白底图或三视图。' : '不选择时仍可生成，任务将使用服装模特图作为唯一衣服来源。') : '不选择时将创建无单品任务。'}</small></div>
   </details>`;
 }
 
@@ -339,12 +954,39 @@ function replaceWithStored(namespace, target) {
   target.splice(0, target.length, ...stored);
 }
 
+function mergeStoredAssetDefaults(namespace, target, refreshIds = []) {
+  if (!productionStore) return;
+  const stored = productionStore.get(namespace, []);
+  if (!Array.isArray(stored) || !stored.length) return;
+  const storedById = new Map(stored.filter(item => item?.id).map(item => [item.id, item]));
+  const refreshedDefaults = new Set(refreshIds);
+  const defaultIds = new Set(target.map(item => item.id));
+  const hasNewDefaults = target.some(item => !storedById.has(item.id));
+  const merged = [
+    ...target.map(item => {
+      const storedItem = storedById.get(item.id);
+      if (!storedItem) return item;
+      if (!refreshedDefaults.has(item.id)) return { ...item, ...storedItem };
+      return {
+        ...storedItem,
+        ...item,
+        status: storedItem.status || item.status,
+        favorite: storedItem.favorite ?? item.favorite,
+        usage: storedItem.usage ?? item.usage
+      };
+    }),
+    ...stored.filter(item => item?.id && !defaultIds.has(item.id))
+  ];
+  target.splice(0, target.length, ...merged);
+  if (hasNewDefaults || refreshedDefaults.size) productionStore.set(namespace, merged);
+}
+
 replaceWithStored('tasks', taskItems);
 replaceWithStored('reviews', reviewItems);
 replaceWithStored('assets', assetItems);
 replaceWithStored('productionTemplates', templateItems);
-replaceWithStored('digitalModels', modelItems);
-replaceWithStored('poseAssets', poseItems);
+mergeStoredAssetDefaults('digitalModels', modelItems, ['look-plan-ivan', 'look-plan-kamila']);
+mergeStoredAssetDefaults('poseAssets', poseItems);
 replaceWithStored('sceneAssets', sceneItems);
 
 taskItems.forEach(task => {
@@ -356,18 +998,31 @@ taskItems.forEach(task => {
   task.sourceIds ||= [`source-${task.productId}`];
   task.originalImages ||= [];
   task.originalImageNames ||= [];
+  task.originalImageViews ||= task.originalImageNames.map((name, index) => inferProductReferenceView(name, index));
   task.originalImageCount ||= task.originalImages.length;
   task.ratio ||= task.type === '详情图' ? '3:4' : '1:1';
   task.dimensions ||= task.ratio === '3:4' ? '1500 × 2000 px' : '2000 × 2000 px';
+  if (task.integration === 'kie') {
+    task.kieModelId ||= task.type === '模特图'
+      ? identityPreservingKieModel
+      : String(task.model || '').includes('Pro') ? 'nano-banana-pro' : 'google/nano-banana-edit';
+    task.resolution ||= task.kieModelId === 'nano-banana-pro' ? '2K' : 'default';
+    if (!task.fourKStrategy) {
+      task.fourKStrategy = task.type === '白底图' && task.resolution === '4K' && task.status === '异常'
+        ? 'clean-two-pass'
+        : 'direct';
+    }
+  }
   task.candidateCount ||= Number(task.outputs?.split('/')[1]?.trim()) || 6;
-  task.candidatesPerProduct = Math.max(3, Number(task.candidatesPerProduct || Math.ceil(task.candidateCount / Math.max(1, task.productIds.length))));
+  const minimumCandidates = task.integration === 'kie' ? 1 : 3;
+  task.candidatesPerProduct = Math.max(minimumCandidates, Number(task.candidatesPerProduct || Math.ceil(task.candidateCount / Math.max(1, task.productIds.length))));
   task.candidateCount = Math.max(task.candidateCount, task.candidatesPerProduct * Math.max(1, task.productIds.length));
   task.generatedOutputsByProduct ||= (task.productIds || []).map(productId => {
     const product = productCatalog.find(item => item.id === productId);
     const image = product?.image || task.outputImage || task.image || images.lime;
-    return { productId, sku: product?.sku || task.sku, candidateCount: Math.max(3, task.candidatesPerProduct), images: Array.from({ length: Math.max(3, task.candidatesPerProduct) }, () => image) };
+    return { productId, sku: product?.sku || task.sku, candidateCount: Math.max(minimumCandidates, task.candidatesPerProduct), images: Array.from({ length: Math.max(minimumCandidates, task.candidatesPerProduct) }, () => image) };
   });
-  task.workflow ||= task.type === '白底图' ? '标准白底图生产' : task.type === '详情图' ? '详情图模块生产' : '全渠道主图变体';
+  task.workflow ||= task.type === '白底图' ? '标准白底图生产' : task.type === '详情图' ? '详情图模块生产' : task.type === '产品详情页' ? '淘系产品详情页生产' : '全渠道主图变体';
   task.priority ||= '普通';
   task.archiveRule ||= '交付确认后自动归档';
   task.targetChannels ||= task.channel === '全渠道适配' ? [...firstReleaseChannels] : [task.channel || firstReleaseChannels[0]];
@@ -466,7 +1121,7 @@ function selectedTargetChannels(prefix, fallback = configuredChannels()) {
 }
 
 function configuredWorkflows() {
-  const fallback = ['标准白底图生产', '欧美童模上身', '全渠道主图变体', '详情图模块生产', '冬季场景主图'];
+  const fallback = ['标准白底图生产', '欧美童模上身', '全渠道主图变体', '详情图模块生产', '淘系产品详情页生产', '冬季场景主图'];
   if (!productionStore) return fallback;
   const configured = productionStore.get('adminWorkflows', []);
   if (!configured.length) return fallback;
@@ -538,7 +1193,7 @@ function templatesForImageType(rawType) {
 function templateAssetPolicy(name) {
   const fallback = {
     '标准白底图 02': { modelIds: [], poseIds: [], sceneIds: [] },
-    '欧美童模上身 01': { modelIds: ['ai-kid-001', 'ai-kid-002', 'ai-kid-003', 'ai-kid-004', 'ai-kid-005', 'ai-kid-006'], poseIds: ['pose-front', 'pose-pocket', 'pose-side', 'pose-straight'], sceneIds: [] },
+    '欧美童模上身 01': { modelIds: ['look-plan-ivan', 'look-plan-kamila', 'ai-kid-001', 'ai-kid-002', 'ai-kid-003', 'ai-kid-004', 'ai-kid-005', 'ai-kid-006', 'ai-kid-007', 'ai-kid-008', 'ai-kid-009', 'ai-kid-010'], poseIds: ['pose-front', 'pose-pocket', 'pose-side', 'pose-straight', 'pose-softbox-front', 'pose-45-silhouette', 'pose-walk-controlled', 'pose-three-quarter-side', 'pose-contrapposto-kid', 'pose-clean-profile', 'pose-back-three-quarter', 'pose-sleeve-readability', 'pose-step-turn', 'pose-hem-check', 'pose-playful-skip', 'pose-playful-lean', 'pose-playful-toe-tap', 'pose-playful-airplane', 'pose-playful-turn-run', 'pose-playful-wave'], sceneIds: [] },
     '雪地场景主图 01': { modelIds: ['ai-kid-001', 'ai-kid-002', 'ai-kid-003', 'ai-kid-004'], poseIds: ['pose-front', 'pose-pocket'], sceneIds: ['scene-snow-forest'] },
     '商品细节特写 03': { modelIds: [], poseIds: [], sceneIds: [] },
     '保暖卖点详情 03': { modelIds: [], poseIds: [], sceneIds: [] }
@@ -552,7 +1207,11 @@ function templateAssetPolicy(name) {
   }[name] || [];
   return ['modelIds', 'poseIds', 'sceneIds'].reduce((policy, key) => {
     const governedIds = Array.isArray(governed[key]) ? governed[key] : [];
-    policy[key] = requiredBindings.includes(key) && !governedIds.length ? defaultPolicy[key] : governedIds;
+    if (name === '欧美童模上身 01' && requiredBindings.includes(key)) {
+      policy[key] = [...new Set([...defaultPolicy[key], ...governedIds])];
+    } else {
+      policy[key] = requiredBindings.includes(key) && !governedIds.length ? defaultPolicy[key] : governedIds;
+    }
     return policy;
   }, {});
 }
@@ -561,7 +1220,8 @@ function templateAssetItems(kind, templateName) {
   const key = { model: 'modelIds', pose: 'poseIds', scene: 'sceneIds' }[kind];
   const meta = shootingPickerMeta[kind];
   const allowedIds = templateAssetPolicy(templateName)[key] || [];
-  return meta.items.filter(item => item.status === '已启用' && allowedIds.includes(item.id));
+  const itemsById = new Map(meta.items.map(item => [item.id, item]));
+  return allowedIds.map(id => itemsById.get(id)).filter(item => item?.status === '已启用');
 }
 
 function selectableShootingAssets(items, selectedId, detail) {
@@ -573,7 +1233,7 @@ function selectedShootingAsset(items, id) {
 }
 
 const shootingPickerMeta = {
-  model: { title: '选择欧美童模', action: '更换模特', empty: '当前模板没有绑定可用的欧美童模，请在“治理后台 → 模板治理”中补充。', items: modelItems, stateKey: 'createDigitalModelId', detail: item => `${item.ageGroup} · ${item.gender} · ${item.style}` },
+  model: { title: '选择欧美童模', action: '更换模特', empty: '当前模板没有绑定可用的欧美童模，请在“治理后台 → 模板治理”中补充。', items: modelItems, stateKey: 'createDigitalModelId', detail: item => item.sourceLabel ? `${item.ageGroup} / ${item.gender} / PDF 指定穿搭` : `${item.ageGroup} · ${item.gender} · ${item.style}` },
   pose: { title: '选择姿势资产', action: '更换姿势', empty: '当前模板没有绑定可用的姿势，请在“治理后台 → 模板治理”中补充。', items: poseItems, stateKey: 'createPoseId', detail: item => `${item.ageGroup} · ${item.type}` },
   scene: { title: '选择场景资产', action: '更换场景', empty: '当前模板没有绑定可用的场景，请在“治理后台 → 模板治理”中补充。', items: sceneItems, stateKey: 'createSceneId', detail: item => `${item.type} · ${item.ratio}` }
 };
@@ -581,7 +1241,7 @@ const shootingPickerMeta = {
 function renderShootingAssetPicker(fieldId, kind, selectedId, items = shootingPickerMeta[kind].items.filter(item => item.status === '已启用'), templateName = '') {
   const meta = shootingPickerMeta[kind];
   const item = selectedShootingAsset(items, selectedId);
-  return `<span class="shooting-selector-shell" data-shooting-field="${fieldId}"><input id="${fieldId}" type="hidden" value="${item?.id || ''}" /><button type="button" class="shooting-selector" data-action="open-shooting-picker" data-kind="${kind}" data-field="${fieldId}" data-template="${escapeHtml(templateName)}" aria-haspopup="dialog" title="${meta.action}"><span class="shooting-selector-image"><img src="${item?.image || images.lime}" alt="${item?.name || meta.title}" /></span><span class="shooting-selector-copy"><strong>${item?.name || '未选择'}</strong><small>${item ? meta.detail(item) : '请选择资产'}</small></span><span class="shooting-selector-action">${meta.action}<i data-lucide="chevron-right"></i></span></button></span>`;
+  return `<span class="shooting-selector-shell" data-shooting-field="${fieldId}"><input id="${fieldId}" type="hidden" value="${item?.id || ''}" /><button type="button" class="shooting-selector" data-action="open-shooting-picker" data-kind="${kind}" data-field="${fieldId}" data-template="${escapeHtml(templateName)}" aria-haspopup="dialog" title="${meta.action}"><span class="shooting-selector-image"><img src="${item?.image || images.lime}" alt="${item?.name || meta.title}" /></span><span class="shooting-selector-copy"><strong>${item?.name || '未选择'}</strong><small>${item ? meta.detail(item) : '请选择资产'}</small>${item?.stylingReferenceName ? `<em>${escapeHtml(item.stylingReferenceName)}自动带入</em>` : ''}</span><span class="shooting-selector-action">${meta.action}<i data-lucide="chevron-right"></i></span></button></span>`;
 }
 
 function renderTemplateAssetFields(templateName) {
@@ -590,6 +1250,8 @@ function renderTemplateAssetFields(templateName) {
     ['pose', 'task-pose', '姿势资产', 'createPoseId'],
     ['scene', 'task-scene-asset', '场景资产', 'createSceneId']
   ].map(([kind, fieldId, label, stateKey]) => {
+    if (kind === 'scene' && activeCreateMode()?.id === 'scene') return '';
+    if (kind === 'pose' && activeCreateMode()?.id === 'tryon') return '';
     const items = templateAssetItems(kind, templateName);
     if (!items.length) return '';
     const selectedId = items.some(item => item.id === state[stateKey]) ? state[stateKey] : items[0].id;
@@ -617,7 +1279,7 @@ function openShootingPicker(kind, fieldId, fallbackTemplateName = '') {
   const selectedId = document.getElementById(fieldId)?.value || state[meta.stateKey];
   document.querySelector('[data-shooting-picker]')?.remove();
   const content = items.length
-    ? `<div class="shooting-picker-grid">${items.map(item => `<button type="button" class="shooting-picker-option ${item.id === selectedId ? 'is-selected' : ''}" data-action="choose-shooting-asset" data-kind="${kind}" data-field="${fieldId}" data-template="${escapeHtml(templateName)}" data-id="${item.id}"><img src="${item.image}" alt="${item.name}" /><span><strong>${item.name}${item.code ? ` · ${item.code}` : ''}</strong><small>${meta.detail(item)}</small></span>${item.id === selectedId ? '<i data-lucide="circle-check"></i>' : ''}</button>`).join('')}</div>`
+    ? `<div class="shooting-picker-grid">${items.map(item => `<button type="button" class="shooting-picker-option ${item.id === selectedId ? 'is-selected' : ''}" data-action="choose-shooting-asset" data-kind="${kind}" data-field="${fieldId}" data-template="${escapeHtml(templateName)}" data-id="${item.id}"><span class="shooting-picker-option-visual"><img src="${item.image}" alt="${item.name}" /></span><span class="shooting-picker-option-copy"><strong>${item.name}${item.code ? ` · ${item.code}` : ''}</strong><small>${meta.detail(item)}</small>${item.stylingReferenceName ? `<em>${escapeHtml(item.stylingReferenceName)}已锁定</em>` : ''}</span>${item.id === selectedId ? '<i data-lucide="circle-check"></i>' : ''}</button>`).join('')}</div>`
     : `<div class="shooting-picker-empty"><i data-lucide="circle-alert"></i><strong>暂无可选资产</strong><p>${meta.empty}</p></div>`;
   modalRoot.insertAdjacentHTML('beforeend', `<div class="modal-backdrop shooting-picker-backdrop" data-action="close-modal" data-shooting-picker><section class="modal shooting-picker-modal" role="dialog" aria-modal="true" aria-labelledby="shooting-picker-title" data-modal-content><div class="modal-head"><div><h2 id="shooting-picker-title">${meta.title}</h2><p>${items.length ? `当前模板已开放 ${items.length} 个选项，点击后立即回填` : '当前模板尚未配置此类资产'}</p></div><button type="button" class="modal-close" title="关闭" data-action="close-modal"><i data-lucide="x"></i></button></div><div class="modal-body">${content}</div></section></div>`);
   refreshIcons();
@@ -628,6 +1290,420 @@ const requestedParams = new URLSearchParams(window.location.search);
 const requestedView = requestedParams.get('view');
 const requestedCreateMode = requestedParams.get('mode');
 const requestedCreateTask = requestedParams.get('task');
+const MAX_ORIGINAL_IMAGES = 6;
+const PRODUCT_REFERENCE_VIEW_OPTIONS = [
+  { id: 'front', label: '正面参考' },
+  { id: 'left', label: '左侧参考' },
+  { id: 'right', label: '右侧参考' },
+  { id: 'back', label: '背面参考' },
+  { id: 'detail', label: '细节参考' },
+  { id: 'unknown', label: '未标注' }
+];
+
+function inferProductReferenceView(fileName = '', index = 0) {
+  const normalized = String(fileName || '').toLowerCase();
+  if (/(背面|后背|背部|back|rear)/i.test(normalized)) return 'back';
+  if (/(左侧|左面|left)/i.test(normalized)) return 'left';
+  if (/(右侧|右面|right)/i.test(normalized)) return 'right';
+  if (/(侧面|侧身|side|profile)/i.test(normalized)) return index === 1 ? 'left' : 'right';
+  if (/(正面|前面|正身|front)/i.test(normalized)) return 'front';
+  if (/(细节|局部|detail|close)/i.test(normalized)) return 'detail';
+  return index === 0 ? 'front' : 'unknown';
+}
+
+function referenceViewLabel(view) {
+  return PRODUCT_REFERENCE_VIEW_OPTIONS.find(item => item.id === view)?.label || '未标注';
+}
+
+const KIE_LIVE_TYPES = new Set(['白底图', '模特图', '详情图', '产品详情页']);
+const KIE_MODEL_OPTIONS = [
+  { id: 'nano-banana-pro', label: 'Nano Banana Pro', note: '支持 1K / 2K / 4K', resolutions: ['1K', '2K', '4K'] },
+  { id: 'google/nano-banana-edit', label: 'Nano Banana Edit', note: '标准清晰度，模型原生输出', resolutions: ['default'] },
+  { id: 'gpt-image-2-image-to-image', label: 'GPT Image 2', note: '方案 E · 多参考身份优先', resolutions: ['default'] }
+];
+const FOUR_K_STRATEGIES = [
+  { id: 'clean-two-pass', label: '纯净两阶段（推荐）', note: '先生成 2K 纯净底稿，再由 Nano Banana Pro 原生生成 4K。每个单品共 6 次调用。' },
+  { id: 'direct', label: '直接原生 4K', note: '每个单品共 3 次调用。复杂场景原图可能在 4K 中产生背景分块残留。' }
+];
+const TRYON_FIT_OPTIONS = [
+  { id: 'relaxed', label: '宽松', prompt: '宽松但符合真实尺码的上身效果，衣服与身体之间保留自然活动量，避免夸张膨胀或过度遮挡轮廓。' },
+  { id: 'regular', label: '标准合体', prompt: '标准合体的上身效果，真实呈现肩线、胸围、袖长与下摆位置，不紧绷也不刻意放大。' },
+  { id: 'slim', label: '修身', prompt: '修身但舒适的上身效果，贴合真实人体比例，清晰展示腰线与侧面轮廓，禁止把商品收窄或改造成不真实版型。' }
+];
+const TRYON_LENGTH_OPTIONS = [
+  { id: 'short', label: '短款', prompt: '短款衣长呈现，应在腰线至胯部上方自然收束，完整展示下摆。' },
+  { id: 'regular', label: '常规款', prompt: '常规衣长呈现，应自然覆盖腰胯区域，保持商品原始下摆结构。' },
+  { id: 'mid-long', label: '中长款', prompt: '中长款衣长呈现，应自然落在臀部至大腿中上段，完整展示侧缝、下摆与纵向比例。' },
+  { id: 'long', label: '长款', prompt: '长款衣长呈现，应完整展示纵向轮廓和下摆位置，不得裁切或缩短。' }
+];
+const TRYON_EXPRESSION_OPTIONS = [
+  { id: 'calm', label: '沉稳自然', prompt: '神态沉稳放松，眼神自然专注，避免僵硬、夸张或成人化表情。' },
+  { id: 'soft-smile', label: '轻微微笑', prompt: '保持轻微、克制的闭口微笑，亲和但不夸张，符合专业儿童服装目录拍摄。' },
+  { id: 'confident', label: '自信中性', prompt: '保持自信中性的模特神态，面部自然、目光稳定，不做夸张表演。' },
+  { id: 'bright-curious', label: '自然明亮', prompt: '呈现明亮自然的儿童神态，双眼有神，可有轻微好奇感；活泼但不过度表演，不改变既定姿势和商品展示角度。' }
+];
+const TRYON_LIGHTING_OPTIONS = [
+  { id: 'natural-balanced', label: '中性自然日光（推荐）', prompt: '模拟高显色的大面积北向窗光：主光从镜头前侧约 45 度柔和照射，使用自然填充光控制明暗比，白平衡保持 5200–5600K。肤色、发色与商品颜色必须准确，浅色商品保留高光层次，深色商品保留暗部纹理；背景保持干净标准白，脚下只留极轻的真实接触影。禁止偏黄、偏绿、偏蓝、局部过曝、死黑暗部、硬边阴影、光斑和暗角；整套图的光位、亮度、色温、曝光与阴影完全一致。' },
+  { id: 'warm-soft', label: '柔暖自然日光', prompt: '模拟冬日下午的大面积柔和自然窗光，主光从镜头前侧约 45 度进入，白平衡控制在 4800–5200K，只保留轻微暖感。肤色健康自然，商品原色准确，羽绒填充和面料纹理清晰，背景维持标准白；禁止发黄、橙色污染、过曝高光、重黑阴影和明显光斑，整套图保持同一光位、色温与曝光。' },
+  { id: 'neutral-soft', label: '中性目录柔光', prompt: '使用 5200–5500K 高显色中性目录柔光，正侧主光与柔和补光比例稳定，白平衡准确，白色无缝背景保持干净。控制浅色商品高光并保留深色商品暗部层次，禁止灰雾、偏色、过曝和硬阴影；整套图光线完全一致。' },
+  { id: 'softbox', label: '标准双柔光', prompt: '使用高显色双柔光棚拍：大面积主光柔和塑形，低强度补光均匀提亮暗部，仅保留克制的轮廓分离和接触影。肤色真实，商品颜色、蓬松度、绗线和面料纹理清晰；禁止扁平无层次、塑料高光或硬阴影，整套参数保持一致。' },
+  { id: 'contour', label: '轮廓展示柔光', prompt: '使用柔和定向主光与克制轮廓光，背景仍为同一标准白色无缝棚景，清晰呈现侧面厚度、肩线与下摆。轮廓光不得染色、溢出或形成硬边，面部与商品正面仍需曝光准确；整套图保持同一光位、色温、曝光与阴影。' }
+];
+const TRYON_ZIPPER_OPTIONS = [
+  { id: 'preserve', label: '保持原图状态', prompt: '严格保持商品参考图中的拉链开合状态、拉头位置、门襟覆盖方式和拉链牙结构，不得自行拉上或敞开。' },
+  { id: 'closed', label: '拉链拉上', prompt: '商品原本有拉链时，将原有拉链完整拉至领口或参考图允许的最高位置；只允许改变拉头位置和门襟开合，不得改变拉链结构、衣服版型、领型或新增部件。商品原本没有拉链时保持原结构，绝对不得新增拉链。' },
+  { id: 'open', label: '拉链完全敞开', prompt: '最高优先级编辑指令：商品原本有拉链时，必须把拉头移动到最底端，拉链从领口到下摆完全解开，左右门襟明显、自然地分离，拉链牙不得咬合，模特内搭应从敞开的前襟区域清楚可见。原图中的闭合状态仅用于识别拉链结构，不得复制到结果图。只允许改变开合状态，不得删除拉链、改变版型或虚构夸张内里。商品原本没有拉链时保持原结构，绝对不得新增拉链。输出前检查：只要拉头不在底端、门襟仍闭合或拉链牙仍咬合，都必须重新生成。' }
+];
+const TRYON_SHOT_SETS = [
+  {
+    id: 'closed',
+    label: '拉链套组',
+    zipper: 'closed',
+    note: '前 4 张全身，后 2 张半身；拉链全程拉上',
+    shots: [
+      { id: 'closed-front', label: '正面', framing: 'full', hoodWear: 'down', poseId: 'pose-softbox-front', prompt: '拉链必须从下摆到领口完整拉合，拉头位于领口，左右门襟闭合且正面不露内搭。全身正面自然站立，镜头严格位于正前方，双臂自然下垂，从头顶到鞋底完整入镜，完整展示闭合门襟、口袋和正面版型。帽子必须放下并自然贴于后背，不得戴在头上。' },
+      { id: 'closed-left', label: '左侧', framing: 'full', hoodWear: 'down', poseId: 'pose-clean-profile', prompt: '拉链必须保持从下摆到领口完整拉合，门襟不得因转身而敞开或露出内搭。全身左侧标准侧面，身体向左转 90 度，从头顶到鞋底完整入镜，完整展示左侧肩线、袖型、厚度和侧缝。帽子必须放下并自然贴于后背，不得戴在头上。' },
+      { id: 'closed-right', label: '右侧', framing: 'full', hoodWear: 'down', poseId: 'pose-clean-profile', prompt: '拉链必须保持从下摆到领口完整拉合，门襟不得因转身而敞开或露出内搭。全身右侧标准侧面，身体向右转 90 度，从头顶到鞋底完整入镜，完整展示右侧肩线、袖型、厚度和侧缝。帽子必须放下并自然贴于后背，不得戴在头上。' },
+      { id: 'closed-back', label: '背面', framing: 'full', hoodWear: 'down', poseId: 'pose-back-three-quarter', prompt: '拉链套组的闭合状态必须保持不变。全身正背面，镜头严格位于正后方，不得回头或变成三分之四角度；从头顶到鞋底完整入镜，完整展示后背版型、帽型、绗线和下摆。帽子必须放下并自然贴于后背。' },
+      { id: 'closed-half-45', label: '正侧半身 45°·插口袋', framing: 'half', hoodWear: 'down', poseId: 'pose-pocket', prompt: '拉链必须从下摆到领口完整拉合，拉头位于领口，左右门襟贴合且不得露出内搭。正侧 45 度半身构图，画面从头顶到大腿中部，一只手自然插入商品口袋，头部、双臂、领口、闭合门襟、口袋和衣服下摆必须完整入镜。帽子必须放下并自然贴于后背，不得戴在头上。' },
+      { id: 'closed-hood-45', label: '正侧半身 45°·戴帽', framing: 'half', hoodWear: 'worn', poseId: 'pose-45-silhouette', prompt: '拉链必须从下摆到领口完整拉合，拉头位于领口，左右门襟贴合且不得露出内搭。正侧 45 度半身构图，画面从头顶到大腿中部；商品原本有帽时必须自然戴帽并保持帽型准确，无帽款绝对不得新增帽子，改为清晰展示原有领型。头部、双臂和衣服下摆必须完整入镜。' }
+    ]
+  },
+  {
+    id: 'open',
+    label: '敞开全身套组',
+    zipper: 'open',
+    note: '拉链完全敞开，正面、左右侧与双向走姿',
+    shots: [
+      { id: 'open-front', label: '正面·敞开', framing: 'full', hoodWear: 'down', poseId: 'pose-softbox-front', prompt: '全身正面自然站立，从头顶到鞋底完整入镜，拉链完全敞开，左右门襟自然分离，内搭清楚可见。帽子保持放下。' },
+      { id: 'open-left', label: '左侧·敞开', framing: 'full', hoodWear: 'down', poseId: 'pose-clean-profile', prompt: '全身左侧标准侧面，身体向左转 90 度，从头顶到鞋底完整入镜，拉链完全敞开，清楚展示左侧肩线、袖型、开襟、侧面厚度与衣长。帽子保持放下。' },
+      { id: 'open-right', label: '右侧·敞开', framing: 'full', hoodWear: 'down', poseId: 'pose-clean-profile', prompt: '全身右侧标准侧面，身体向右转 90 度，从头顶到鞋底完整入镜，拉链完全敞开，清楚展示右侧肩线、袖型、开襟、侧面厚度与衣长。帽子保持放下。' },
+      { id: 'open-walk-left', label: '向左走姿·敞开', framing: 'full', hoodWear: 'down', poseId: 'pose-walk-controlled', prompt: '全身自然向画面左侧行走，从头顶到鞋底完整入镜，步幅克制，拉链完全敞开，门襟随动作自然分离但不得遮挡商品。帽子保持放下。' },
+      { id: 'open-walk-right', label: '向右走姿·敞开', framing: 'full', hoodWear: 'down', poseId: 'pose-step-turn', prompt: '全身自然向画面右侧行走，从头顶到鞋底完整入镜，步幅克制，拉链完全敞开，门襟随动作自然分离但不得遮挡商品。帽子保持放下。' }
+    ]
+  },
+  {
+    id: 'open-half',
+    label: '敞开半身套组',
+    zipper: 'open',
+    note: '衣型与质感优先，覆盖正面、双侧、45° 与背侧',
+    shots: [
+      { id: 'open-half-front', label: '半身正面·敞开', framing: 'half', hoodWear: 'down', poseId: 'pose-softbox-front', prompt: '半身正面构图，画面从头顶到大腿中部，拉链完全敞开，头部、双臂、领口、门襟、口袋和衣服下摆必须完整入镜。帽子保持放下。' },
+      { id: 'open-half-left', label: '左侧半身·敞开', framing: 'half', hoodWear: 'down', poseId: 'pose-clean-profile', prompt: '左侧标准半身，身体向左转 90 度，画面从头顶到大腿中部，完整展示左侧肩线、袖型、侧面厚度、衣长和敞开门襟。帽子保持放下。' },
+      { id: 'open-half-right', label: '右侧半身·敞开', framing: 'half', hoodWear: 'down', poseId: 'pose-clean-profile', prompt: '右侧标准半身，身体向右转 90 度，画面从头顶到大腿中部，完整展示右侧肩线、袖型、侧面厚度、衣长和敞开门襟。帽子保持放下。' },
+      { id: 'open-half-45', label: '正侧半身 45°·敞开', framing: 'half', hoodWear: 'down', poseId: 'pose-45-silhouette', prompt: '正侧 45 度半身构图，画面从头顶到大腿中部，拉链完全敞开，完整展示领口、肩线、门襟、口袋、侧面厚度和下摆。帽子保持放下。' },
+      { id: 'open-half-back', label: '背侧半身·敞开', framing: 'half', hoodWear: 'down', poseId: 'pose-back-three-quarter', prompt: '背侧半身构图，画面从头顶到大腿中部，身体保持明确背侧方向，完整展示后背绗线、帽型或领型、侧面厚度和下摆，不得裁成背部特写。' }
+    ]
+  }
+];
+const KIE_ASPECT_RATIOS = ['1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9', 'auto'];
+
+function kieModelOption(modelId) {
+  return KIE_MODEL_OPTIONS.find(item => item.id === modelId) || KIE_MODEL_OPTIONS[0];
+}
+
+function defaultKieModelForMode(modeId) {
+  return ['tryon', 'model-master', 'product-detail'].includes(modeId) ? identityPreservingKieModel : 'nano-banana-pro';
+}
+
+function selectedKieModelForMode(mode = activeCreateMode(), task = activeCreateTask()) {
+  if (['tryon', 'model-master'].includes(mode?.id)) return identityPreservingKieModel;
+  return task?.kieModelId
+    || state.kieModelByMode?.[mode?.id]
+    || (mode?.id === 'product-detail' ? defaultKieModelForMode(mode.id) : state.kieModelId)
+    || defaultKieModelForMode(mode?.id);
+}
+
+function kieResolutionOptions(modelId, selectedResolution) {
+  const model = kieModelOption(modelId);
+  if (model.resolutions.length === 1 && model.resolutions[0] === 'default') return `<option value="default" selected>${model.id === 'gpt-image-2-image-to-image' ? 'GPT 模型原生输出' : '模型原生 · 约 1K'}</option>`;
+  const selected = model.resolutions.includes(selectedResolution) ? selectedResolution : '2K';
+  return model.resolutions.map(resolution => `<option value="${resolution}" ${resolution === selected ? 'selected' : ''}>${resolution}${resolution === '4K' ? ' · 高清交付' : ''}</option>`).join('');
+}
+
+function kieOutputSpec(modelId, resolution) {
+  if (modelId === 'nano-banana-pro') return `Kie 原生 ${['1K', '2K', '4K'].includes(resolution) ? resolution : '2K'}`;
+  return modelId === 'gpt-image-2-image-to-image' ? 'Kie GPT 模型原生输出' : 'Kie 模型原生 · 约 1K';
+}
+
+function tryonOption(options, id, fallbackId) {
+  return options.find(item => item.id === id) || options.find(item => item.id === fallbackId) || options[0];
+}
+
+function tryonShotSet(id) {
+  return TRYON_SHOT_SETS.find(item => item.id === id) || TRYON_SHOT_SETS[0];
+}
+
+function selectedTryonShotSet(task = activeCreateTask(), useCurrentInputs = true) {
+  const selected = useCurrentInputs ? document.querySelector('input[name="task-tryon-shot-set"]:checked')?.value : '';
+  const draftTaskId = task?.id || 'new';
+  const draftSelection = state.tryonShotSetDraftTaskId === draftTaskId ? state.tryonShotSet : '';
+  return tryonShotSet(selected || draftSelection || task?.tryonShotSet || state.tryonShotSet || 'closed');
+}
+
+function selectedTryonPresentation(task = activeCreateTask(), useCurrentInputs = true) {
+  const currentValue = id => useCurrentInputs ? document.getElementById(id)?.value : '';
+  const shotSet = selectedTryonShotSet(task, useCurrentInputs);
+  return {
+    fit: tryonOption(TRYON_FIT_OPTIONS, currentValue('task-tryon-fit') || task?.tryonFit || state.tryonFit, 'regular'),
+    length: tryonOption(TRYON_LENGTH_OPTIONS, currentValue('task-tryon-length') || task?.tryonLength || state.tryonLength, 'regular'),
+    zipper: tryonOption(TRYON_ZIPPER_OPTIONS, shotSet.zipper, 'closed'),
+    expression: tryonOption(TRYON_EXPRESSION_OPTIONS, currentValue('task-tryon-expression') || task?.tryonExpression || state.tryonExpression, 'calm'),
+    lighting: tryonOption(TRYON_LIGHTING_OPTIONS, currentValue('task-tryon-lighting') || task?.tryonLighting || state.tryonLighting, 'natural-balanced'),
+    styling: tryonOption(TRYON_STYLING_OPTIONS, currentValue('task-tryon-styling') || task?.tryonStyling || state.tryonStyling, 'tonal-clean'),
+    structure: GARMENT_STRUCTURE_OPTIONS.find(item => item.id === selectedGarmentStructure()) || GARMENT_STRUCTURE_OPTIONS[0],
+    volume: selectedGarmentVolume(task, useCurrentInputs)
+  };
+}
+
+function renderTryonShotSetPicker(task = activeCreateTask()) {
+  const selected = selectedTryonShotSet(task, false);
+  const generationLocked = task?.status === '生成中';
+  return `<section class="tryon-shot-set-section full" aria-labelledby="tryon-shot-set-title">
+    <div class="primary-asset-head"><span class="primary-asset-icon"><i data-lucide="camera"></i></span><div><h3 id="tryon-shot-set-title">选择拍摄套组</h3><p>${generationLocked ? '当前任务正在生成，套组已锁定；生成结束后再调整。' : '选择只会更新配置，不会自动生成；点击“开始生成”或“重新生成”后才会提交。'}</p></div></div>
+    <div class="tryon-shot-set-grid">${TRYON_SHOT_SETS.map(set => `<label class="tryon-shot-set-option ${generationLocked ? 'is-disabled' : ''}"><input type="radio" name="task-tryon-shot-set" value="${set.id}" ${set.id === selected.id ? 'checked' : ''} ${generationLocked ? 'disabled' : ''} /><span><span class="tryon-shot-set-head"><strong>${set.label}</strong><b>${set.shots.length} 张</b></span><small>${set.note}</small><span class="tryon-shot-list">${set.shots.map((shot, index) => `<i><em>${index + 1}</em>${escapeHtml(shot.label)}</i>`).join('')}</span></span></label>`).join('')}</div>
+  </section>`;
+}
+
+function renderWhiteViewSetPicker(task = activeCreateTask()) {
+  const selected = selectedWhiteViewSet(task, false);
+  return `<section class="white-view-set-section full" aria-labelledby="white-view-set-title">
+    <div class="primary-asset-head"><span class="primary-asset-icon"><i data-lucide="scan"></i></span><div><h3 id="white-view-set-title">选择商品视图套组</h3><p>每个 SKU 独立生成。视角、白底、无影和主体安全留白按套组锁定。</p></div></div>
+    <div class="white-view-set-grid">${WHITE_VIEW_SETS.map(set => `<label class="white-view-set-option"><input type="radio" name="task-white-view-set" value="${set.id}" ${set.id === selected.id ? 'checked' : ''} /><span><span class="tryon-shot-set-head"><strong>${set.label}</strong><b>${set.views.length} 张</b></span><small>${set.note}</small><span class="tryon-shot-list">${set.views.map((view, index) => `<i><em>${index + 1}</em>${escapeHtml(view.label)}</i>`).join('')}</span></span></label>`).join('')}</div>
+  </section>`;
+}
+
+const TRYON_SETTINGS_BLOCK_START = '【运营设置覆盖】';
+const TRYON_SETTINGS_BLOCK_END = '【运营设置结束】';
+
+function stripTryonSettingsBlock(prompt = '') {
+  const withoutBlock = String(prompt).replace(/【运营设置覆盖】[\s\S]*?【运营设置结束】/g, '');
+  const legacyFieldPatterns = [
+    /(?:上身版型|穿着版型|版型选择|呈现为(?:宽松|修身|标准合体))/,
+    /(?:衣长呈现|衣长选择|短款衣长|常规衣长|中长款衣长|长款衣长)/,
+    /(?:拉链状态|拉链拉上|拉链敞开|拉链完全敞开|保持原图状态)/,
+    /(?:神态与表情|专业模特表现|沉稳自然|轻微微笑|自信中性|开心露齿笑|明亮好奇|俏皮自信|元气活力)/,
+    /(?:棚拍灯光|中性自然日光|柔暖自然日光|柔和偏暖自然光|中性目录柔光|轮廓展示柔光|标准双柔光|明亮高键棚拍)/,
+    /(?:搭配策略|顺色简洁|中性色目录|轻运动简洁)/,
+    /(?:商品结构|连帽款|无帽款|马甲|按参考图保持)/,
+    /(?:表面褶皱|蓬松度|轻薄低蓬|按原图还原|自然饱满|适度高蓬|适度更蓬松)/,
+    /(?:一致性锁定|首张为唯一人物)/
+  ];
+  return withoutBlock
+    .split(/\r?\n/)
+    .filter(line => !legacyFieldPatterns.some(pattern => pattern.test(line)))
+    .join('\n')
+    .replace(/[^。！？\n]*(?:拉链[^。！？\n]{0,100}(?:敞开|拉开|打开|解开|闭合|拉合|拉上|拉至|拉到|开合状态|拉头[^。！？\n]{0,30}(?:底端|领口|胸腹))|(?:左右)?门襟[^。！？\n]{0,100}(?:分离|分开|贴合|闭合|敞开)|内搭[^。！？\n]{0,60}(?:可见|清楚可见|不得露出|不露出))[^。！？\n]*[。！？]?/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
+
+function applyTryonSettingsToPrompt(prompt, presentation = selectedTryonPresentation()) {
+  const basePrompt = stripTryonSettingsBlock(prompt);
+  const settingsBlock = [
+    TRYON_SETTINGS_BLOCK_START,
+    '以下字段已直接替换模板中的旧值。模板或自定义内容中与这些字段冲突的描述全部失效，只能执行这里的当前值。',
+    `上身版型 = ${presentation.fit.label}：${presentation.fit.prompt}`,
+    `衣长呈现 = ${presentation.length.label}：${presentation.length.prompt}`,
+    `拉链状态 = ${presentation.zipper.label}：${presentation.zipper.prompt}`,
+    `神态与表情 = ${presentation.expression.label}：${presentation.expression.prompt}`,
+    `棚拍灯光 = ${presentation.lighting.label}：${presentation.lighting.prompt}`,
+    `搭配策略 = ${presentation.styling.label}：${presentation.styling.prompt}`,
+    `商品结构 = ${presentation.structure.label}：${presentation.structure.prompt}`,
+    `蓬松度 = ${presentation.volume.label}：${presentation.volume.prompt}`,
+    `表面褶皱 = ${garmentSurfaceWrinklePrompt}`,
+    '一致性锁定 = 首张为唯一人物、穿搭、商品和摄影棚基准；后续仅允许改变镜头规定的视角、动作、景别与拉链状态。',
+    TRYON_SETTINGS_BLOCK_END
+  ].join('\n');
+  return [basePrompt, settingsBlock].filter(Boolean).join('\n\n').trim();
+}
+
+function normalizedWhiteReferenceViews(images = [], labels = []) {
+  const fallbackLabels = ['正面', '左侧', '右侧', '背面'];
+  const views = images.map((image, index) => ({
+    image,
+    label: String(labels[index] || fallbackLabels[index] || `视图 ${index + 1}`)
+  })).filter(view => typeof view.image === 'string' && view.image.trim());
+  const match = patterns => views.find(view => patterns.some(pattern => pattern.test(view.label)));
+  const front = match([/正面/, /front/i]) || views[0];
+  const side = match([/左侧/, /left/i])
+    || match([/侧面/, /side/i])
+    || match([/右侧/, /right/i])
+    || views[1];
+  const back = match([/背面/, /back/i]) || views[views.length >= 4 ? 3 : 2];
+  return [
+    front && { image: front.image, label: '正面' },
+    side && { image: side.image, label: '侧面' },
+    back && { image: back.image, label: '背面' }
+  ].filter(Boolean);
+}
+
+function whiteReferenceSetsForTryon() {
+  const sets = [];
+  const completedStatuses = new Set(['待选图', '待交付', '已完成', '已归档']);
+  taskItems.filter(task => task.type === '白底图' && completedStatuses.has(task.status)).forEach(task => {
+    (task.generatedOutputsByProduct || []).forEach((group, index) => {
+      const views = normalizedWhiteReferenceViews(group.images || [], group.viewLabels || task.outputViewLabels || []);
+      if (views.length < 3) return;
+      const product = productCatalog.find(item => item.id === group.productId || item.sku === group.sku);
+      sets.push({
+        id: `task:${task.id}:${group.productId || group.sku || index}`,
+        taskId: task.id,
+        productId: group.productId || product?.id || task.productIds?.[index] || task.productId || '',
+        sku: group.sku || product?.sku || task.skus?.[index] || task.sku || '',
+        name: `${product?.name || task.productNames?.[index] || task.name} · ${task.batch}`,
+        views
+      });
+    });
+  });
+  assetItems.filter(asset => asset.type === '白底图').forEach(asset => {
+    const views = normalizedWhiteReferenceViews(asset.outputImages || [], asset.outputViewLabels || []);
+    if (views.length < 3) return;
+    sets.push({
+      id: `asset:${asset.id}`,
+      taskId: asset.taskId || '',
+      productId: asset.productId || '',
+      sku: asset.sku || '',
+      name: `${asset.productName || asset.title || '白底三视图'} · ${asset.batch || asset.sku || '已归档'}`,
+      views
+    });
+  });
+  const seen = new Set();
+  return sets.filter(set => {
+    const key = set.views.map(view => view.image).join('|');
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function selectedTryonWhiteReference(task = activeCreateTask(), useCurrentInputs = true) {
+  const input = useCurrentInputs ? document.querySelector('input[name="task-white-reference"]:checked') : null;
+  const selectedId = input ? input.value : (task?.tryonWhiteSourceId || state.tryonWhiteSourceId || '');
+  if (!selectedId) return null;
+  const source = whiteReferenceSetsForTryon().find(item => item.id === selectedId);
+  if (source) return source;
+  const savedViews = normalizedWhiteReferenceViews(task?.tryonReferenceImages || [], task?.tryonReferenceLabels || []);
+  if (savedViews.length < 3) return null;
+  return { id: selectedId, name: task.tryonWhiteSourceName || '已锁定白底三视图', productId: task.productId || '', sku: task.sku || '', views: savedViews };
+}
+
+function renderTryonWhiteReferencePicker(task = activeCreateTask()) {
+  const products = selectedCreateProducts();
+  const product = products.length === 1 ? products[0] : null;
+  const allSources = whiteReferenceSetsForTryon();
+  const matchingSources = product ? allSources.filter(source => source.productId === product.id || source.sku === product.sku) : [];
+  const otherSources = allSources.filter(source => !matchingSources.some(match => match.id === source.id));
+  const sources = [...matchingSources, ...otherSources];
+  const savedSource = selectedTryonWhiteReference(task, false);
+  if (savedSource && !sources.some(source => source.id === savedSource.id)) {
+    sources.unshift(savedSource);
+  }
+  const requestedId = task?.tryonWhiteSourceId || state.tryonWhiteSourceId || '';
+  const selectedId = sources.some(source => source.id === requestedId) ? requestedId : '';
+  if (!task?.tryonWhiteSourceId && requestedId && !selectedId) state.tryonWhiteSourceId = '';
+  const directOption = `<label class="tryon-white-reference-option is-direct"><input type="radio" name="task-white-reference" value="" ${selectedId ? '' : 'checked'} /><span><i data-lucide="image"></i><strong>使用单品原图 / 手动上传图</strong><small>未选择白底套图时使用</small></span></label>`;
+  const sourceOptions = sources.map(source => {
+    const isMatched = Boolean(product && (source.productId === product.id || source.sku === product.sku));
+    const sourceMeta = source.sku && source.sku !== '未关联 SKU'
+      ? `${source.sku}${isMatched ? ' · 当前单品' : ''}`
+      : '未关联 SKU · 可直接作为原图';
+    return `<label class="tryon-white-reference-option"><input type="radio" name="task-white-reference" value="${escapeHtml(source.id)}" ${source.id === selectedId ? 'checked' : ''} /><span><span class="tryon-white-reference-images">${source.views.map(view => `<figure><img src="${escapeHtml(view.image)}" alt="${escapeHtml(source.name)} ${escapeHtml(view.label)}" /><figcaption>${escapeHtml(view.label)}</figcaption></figure>`).join('')}</span><strong>${escapeHtml(source.name)}</strong><small>${escapeHtml(sourceMeta)} · 三视图共同锁定版型与材质</small></span></label>`;
+  }).join('');
+  const selectionNote = products.length > 1
+    ? '当前选择了多个单品。白底三视图一次只能用于一件衣服，提交前请保留一个单品，或直接清空单品选择。'
+    : product
+      ? '与当前单品匹配的结果排在前面，也可以直接选择其他已完成的白底三视图。'
+      : '无需先选择单品。可直接选择之前生成的白底正、侧、背结果作为本次上身原图。';
+  return `<section id="tryon-white-reference-picker" class="tryon-white-reference-picker"><header><div><strong>上身商品参考图</strong><small>${selectionNote}</small></div><span>${sources.length} 套可用</span></header><div class="tryon-white-reference-list">${directOption}${sourceOptions || '<div class="tryon-white-reference-empty">暂无完整的白底正、侧、背结果，请先完成一次商品白底图生成。</div>'}</div></section>`;
+}
+
+function sceneTryonResultSources() {
+  const completedStatuses = new Set(['待选图', '待交付', '已完成', '已归档']);
+  const sources = [];
+  taskItems.filter(task => task.type === '模特图' && completedStatuses.has(task.status)).forEach(task => {
+    (task.generatedOutputsByProduct || []).forEach((group, groupIndex) => {
+      (group.images || []).forEach((image, imageIndex) => {
+        if (!image) return;
+        const product = productCatalog.find(item => item.id === group.productId || item.sku === group.sku);
+        sources.push({
+          id: `task:${task.id}:${group.productId || group.sku || groupIndex}:${imageIndex}`,
+          taskId: task.id,
+          productId: group.productId || product?.id || task.productIds?.[groupIndex] || task.productId || '',
+          sku: group.sku || product?.sku || task.skus?.[groupIndex] || task.sku || '',
+          name: `${product?.name || task.productNames?.[groupIndex] || task.name} · ${group.viewLabels?.[imageIndex] || '上身效果'}`,
+          batch: task.batch || '',
+          image
+        });
+      });
+    });
+  });
+  assetItems.filter(asset => asset.type === '模特图').forEach(asset => {
+    (asset.outputImages || [asset.image]).filter(Boolean).forEach((image, index) => {
+      sources.push({
+        id: `asset:${asset.id}:${index}`,
+        taskId: asset.taskId || '',
+        productId: asset.productId || '',
+        sku: asset.sku || '',
+        name: `${asset.productName || asset.title || '模特上身图'} · ${asset.outputViewLabels?.[index] || '已归档成品'}`,
+        batch: asset.batch || '',
+        image
+      });
+    });
+  });
+  const seen = new Set();
+  return sources.filter(source => {
+    if (!source.image || seen.has(source.image)) return false;
+    seen.add(source.image);
+    return true;
+  });
+}
+
+function selectedSceneTryonSource(task = activeCreateTask(), useCurrentInputs = true) {
+  const input = useCurrentInputs ? document.querySelector('input[name="task-scene-tryon-source"]:checked') : null;
+  const selectedId = input ? input.value : (task?.sceneSourceId || state.sceneTryonSourceId || '');
+  if (!selectedId) return null;
+  const source = sceneTryonResultSources().find(item => item.id === selectedId);
+  if (source) return source;
+  if (!task?.sceneSourceImage) return null;
+  return {
+    id: selectedId,
+    taskId: task.sceneSourceTaskId || '',
+    productId: task.productId || '',
+    sku: task.sku || '',
+    name: task.sceneSourceName || '已锁定模特上身图',
+    batch: '',
+    image: task.sceneSourceImage
+  };
+}
+
+function renderSceneTryonSourcePicker(task = activeCreateTask()) {
+  const sources = sceneTryonResultSources();
+  const savedSource = selectedSceneTryonSource(task, false);
+  if (savedSource && !sources.some(source => source.id === savedSource.id)) sources.unshift(savedSource);
+  const requestedId = task?.sceneSourceId || state.sceneTryonSourceId || '';
+  const selectedId = sources.some(source => source.id === requestedId) ? requestedId : '';
+  const directOption = `<label class="scene-source-option is-direct"><input type="radio" name="task-scene-tryon-source" value="" ${selectedId ? '' : 'checked'} /><span><i data-lucide="image-plus"></i><strong>不使用上一步结果</strong><small>改用单品原图或手动上传图，并重新选择模特与姿势</small></span></label>`;
+  const resultOptions = sources.map(source => `<label class="scene-source-option"><input type="radio" name="task-scene-tryon-source" value="${escapeHtml(source.id)}" ${source.id === selectedId ? 'checked' : ''} /><span><span class="scene-source-image"><img src="${escapeHtml(source.image)}" alt="${escapeHtml(source.name)}" /></span><strong>${escapeHtml(source.name)}</strong><small>${escapeHtml(source.sku || '未关联 SKU')}${source.batch ? ` · ${escapeHtml(source.batch)}` : ''}</small></span></label>`).join('');
+  return `<section id="scene-tryon-source-picker" class="scene-stage-section"><header><div><span>上一步</span><strong>选择模特上身图结果</strong><small>直接承接已经确认的模特、姿势和服装效果，场景阶段只替换背景与构图。</small></div><b>${sources.length} 张可用</b></header><div class="scene-source-list">${directOption}${resultOptions || '<div class="scene-stage-empty">暂无已完成的模特上身图。可先完成上身图生成，或继续使用单品原图。</div>'}</div></section>`;
+}
+
+function selectedSceneBackground(task = activeCreateTask(), useCurrentInputs = true) {
+  const input = useCurrentInputs ? document.querySelector('input[name="task-scene-background"]:checked') : null;
+  const selectedId = input ? input.value : (task?.sceneAssetId || state.createSceneId || '');
+  return sceneItems.find(item => item.id === selectedId && item.status === '已启用')
+    || sceneItems.find(item => item.status === '已启用')
+    || null;
+}
+
+function renderSceneBackgroundPresets(task = activeCreateTask()) {
+  const presets = sceneItems.filter(item => item.status === '已启用');
+  const selected = selectedSceneBackground(task, false);
+  return `<section id="scene-background-presets" class="scene-stage-section"><header><div><span>本阶段</span><strong>选择背景预设</strong><small>背景只控制环境、色调和空间氛围，不得改变上一阶段的人物、服装、动作和商品细节。</small></div><b>${presets.length} 个预设</b></header><div class="scene-preset-grid">${presets.map(item => `<label class="scene-preset-option"><input type="radio" name="task-scene-background" value="${item.id}" ${item.id === selected?.id ? 'checked' : ''} /><span><span class="scene-preset-image"><img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}背景预设" /></span><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.type)} · ${escapeHtml(item.ratio)}</small><p>${escapeHtml(item.note)}</p></span></label>`).join('')}</div></section>`;
+}
+
+let kieApiHealth = { checked: false, configured: false, message: '正在检查 Kie.ai 接口' };
 
 let state = {
   view: viewNames[requestedView] && canAccessView(requestedView) ? requestedView : 'dashboard',
@@ -667,11 +1743,53 @@ let state = {
   selectedSourceIds: [],
   originalImages: [],
   originalImageNames: [],
+  originalImageViews: [],
   createDigitalModelId: modelItems.find(item => item.status === '已启用')?.id || modelItems[0]?.id || '',
   createPoseId: poseItems[0]?.id || '',
   createSceneId: sceneItems[0]?.id || '',
   createProductId: '',
   createProductIds: [],
+  detailSellingPoints: '',
+  detailGarmentImage: '',
+  detailGarmentImageName: '',
+  detailMaterialImage: '',
+  detailMaterialImageName: '',
+  detailTemplateImage: '',
+  detailTemplateImageName: '',
+  detailFocus: 'template',
+  productDetailLookImages: [],
+  productDetailLookImagesNames: [],
+  productDetailDetailImages: [],
+  productDetailDetailImagesNames: [],
+  productDetailDataImages: [],
+  productDetailDataImagesNames: [],
+  productDetailLayoutImages: [],
+  productDetailLayoutImagesNames: [],
+  productDetailModuleIds: PRODUCT_DETAIL_MODULES.map(item => item.id),
+  productDetailSellingPoints: '',
+  productDetailFacts: '',
+  productDetailSizeNotes: '',
+  productDetailDemoLoaded: false,
+  generationPrompts: {},
+  kieModelByMode: { tryon: identityPreservingKieModel, 'product-detail': identityPreservingKieModel },
+  whiteHoodType: 'reference',
+  garmentStructure: 'reference',
+  garmentVolume: 'reference',
+  whiteViewSet: 'standard-3',
+  whiteSubjectScale: '74',
+  kieModelId: 'nano-banana-pro',
+  kieResolution: '2K',
+  fourKStrategy: 'clean-two-pass',
+  tryonFit: 'regular',
+  tryonLength: 'regular',
+  tryonShotSet: 'closed',
+  tryonShotSetDraftTaskId: '',
+  tryonZipper: 'closed',
+  tryonExpression: 'calm',
+  tryonLighting: 'natural-balanced',
+  tryonStyling: 'tonal-clean',
+  tryonWhiteSourceId: '',
+  sceneTryonSourceId: '',
   createMode: requestedView === 'create' && createModes.some(mode => mode.id === requestedCreateMode) ? requestedCreateMode : '',
   activeCreateTaskId: requestedView === 'create' && taskItems.some(task => task.id === requestedCreateTask) ? requestedCreateTask : '',
   createResultProductId: '',
@@ -680,6 +1798,37 @@ let state = {
 
 if (state.activeCreateTaskId && !state.createMode) {
   state.createMode = createModeForTask(activeCreateTask())?.id || '';
+}
+if (state.activeCreateTaskId) {
+  const activeTask = activeCreateTask();
+  state.tryonShotSet = activeTask?.tryonShotSet || state.tryonShotSet;
+  state.tryonZipper = activeTask?.tryonZipper || state.tryonZipper;
+  state.tryonFit = activeTask?.tryonFit || state.tryonFit;
+  state.tryonLength = activeTask?.tryonLength || state.tryonLength;
+  state.tryonExpression = activeTask?.tryonExpression || state.tryonExpression;
+  state.tryonLighting = activeTask?.tryonLighting || state.tryonLighting;
+  state.tryonStyling = activeTask?.tryonStyling || state.tryonStyling;
+  state.garmentStructure = activeTask?.garmentStructure || activeTask?.hoodType || state.garmentStructure;
+  state.garmentVolume = activeTask?.garmentVolume || state.garmentVolume;
+  state.whiteViewSet = activeTask?.whiteViewSet || state.whiteViewSet;
+  state.whiteSubjectScale = activeTask?.whiteSubjectScale || state.whiteSubjectScale;
+  state.detailGarmentImage = activeTask?.detailGarmentImage || state.detailGarmentImage;
+  state.detailGarmentImageName = activeTask?.detailGarmentImageName || state.detailGarmentImageName;
+  state.detailMaterialImage = activeTask?.detailMaterialImage || state.detailMaterialImage;
+  state.detailMaterialImageName = activeTask?.detailMaterialImageName || state.detailMaterialImageName;
+  state.detailTemplateImage = activeTask?.detailTemplateImage || state.detailTemplateImage;
+  state.detailTemplateImageName = activeTask?.detailTemplateImageName || state.detailTemplateImageName;
+  state.detailFocus = activeTask?.detailFocus || state.detailFocus;
+  PRODUCT_DETAIL_UPLOAD_GROUPS.forEach(group => {
+    const key = `productDetail${group.id[0].toUpperCase()}${group.id.slice(1)}Images`;
+    const nameKey = `${key}Names`;
+    state[key] = activeTask?.[key] || state[key];
+    state[nameKey] = activeTask?.[nameKey] || state[nameKey];
+  });
+  state.productDetailModuleIds = activeTask?.productDetailModuleIds || state.productDetailModuleIds;
+  state.productDetailSellingPoints = activeTask?.productDetailSellingPoints || state.productDetailSellingPoints;
+  state.productDetailFacts = activeTask?.productDetailFacts || state.productDetailFacts;
+  state.productDetailSizeNotes = activeTask?.productDetailSizeNotes || state.productDetailSizeNotes;
 }
 
 if (requestedView === 'admin' && !isSuperAdmin()) {
@@ -690,6 +1839,50 @@ if (requestedView === 'admin' && !isSuperAdmin()) {
 
 function refreshIcons() {
   if (window.lucide) window.lucide.createIcons({ attrs: { 'stroke-width': 1.8 } });
+}
+
+function renderKieApiStatus(mode, modelOverride = '', resolutionOverride = '') {
+  if (!mode?.apiModel) return '';
+  if (mode.id === 'product-detail' && state.productDetailDemoLoaded) {
+    return `<div class="kie-api-status is-ready" data-kie-api-status><i data-lucide="flask-conical"></i><span><strong>模拟演示提交已就绪</strong><small>提交后生成 12 个本地模拟模块，不调用、不扣除 Kie.ai 额度；正式生产请重新进入产品详情页并上传真实资料。</small></span></div>`;
+  }
+  const className = !kieApiHealth.checked ? 'is-checking' : kieApiHealth.configured ? 'is-ready' : 'is-missing';
+  const label = !kieApiHealth.checked ? '正在检查接口' : kieApiHealth.configured ? '实时接口已就绪' : '接口未配置';
+  const currentTask = activeCreateTask();
+  const model = kieModelOption(modelOverride || selectedKieModelForMode(mode, currentTask));
+  const selectedResolution = resolutionOverride || currentTask?.resolution || (model.id === 'nano-banana-pro' ? state.kieResolution || '2K' : 'default');
+  const resolution = model.id === 'nano-banana-pro' ? ` · ${selectedResolution}` : '';
+  const tryonSet = tryonShotSet(currentTask?.tryonShotSet || state.tryonShotSet || 'closed');
+  const outputSummary = mode.id === 'white'
+    ? '正侧背 3 张'
+    : mode.id === 'tryon'
+      ? `${tryonSet.label} ${tryonSet.shots.length} 张`
+      : mode.id === 'product-detail'
+        ? `${selectedProductDetailModules(currentTask, false).length} 个详情页模块`
+        : '1 张';
+  const detail = kieApiHealth.configured
+    ? `${mode.apiProvider} · ${model.label}${resolution} · 每个 SKU 实时生成 ${outputSummary}`
+    : '请使用 node server.mjs 启动，并在服务器环境变量中配置 KIE_API_KEY';
+  return `<div class="kie-api-status ${className}" data-kie-api-status><i data-lucide="${kieApiHealth.configured ? 'plug-zap' : 'key-round'}"></i><span><strong>${label}</strong><small>${detail}</small></span></div>`;
+}
+
+async function checkKieApiHealth() {
+  if (!window.KieClient) {
+    kieApiHealth = { checked: true, configured: false, message: 'Kie 客户端未加载' };
+    return;
+  }
+  try {
+    const health = await window.KieClient.health();
+    kieApiHealth = { checked: true, configured: Boolean(health.configured), message: health.configured ? '接口已就绪' : 'KIE_API_KEY 未配置' };
+  } catch (error) {
+    kieApiHealth = { checked: true, configured: false, message: error.message || '代理服务不可用' };
+  }
+  const statusNode = document.querySelector('[data-kie-api-status]');
+  if (statusNode && activeCreateMode()?.apiModel) {
+    statusNode.outerHTML = renderKieApiStatus(activeCreateMode());
+    refreshIcons();
+    updateCreateSummary();
+  }
 }
 
 function pageHeader(title, description, actions = '') {
@@ -811,7 +2004,7 @@ function openTaskDrawer(taskId) {
   if (!task) return;
   const timeline = taskTimeline(task);
   const taskProducts = (task.productIds || []).map(id => productCatalog.find(product => product.id === id)).filter(Boolean);
-  const originalVisuals = (task.originalImages || []).slice(0, 2).map((image, index) => `<figure><img src="${image}" alt="上传原图 ${index + 1}" /><figcaption>${escapeHtml(task.originalImageNames?.[index] || `上传原图 ${index + 1}`)}</figcaption></figure>`).join('');
+  const originalVisuals = (task.originalImages || []).slice(0, MAX_ORIGINAL_IMAGES).map((image, index) => `<figure><img src="${image}" alt="上传原图 ${index + 1}" /><figcaption>${escapeHtml(task.originalImageNames?.[index] || `上传原图 ${index + 1}`)} · ${referenceViewLabel(task.originalImageViews?.[index] || inferProductReferenceView(task.originalImageNames?.[index], index))}</figcaption></figure>`).join('');
   const productVisuals = taskProducts.length
     ? taskProducts.map(product => `<figure><img src="${product.image}" alt="${product.name} 白底商品图" /><figcaption>${product.category.replace('儿童', '')} · ${product.name}</figcaption></figure>`).join('')
     : originalVisuals ? '' : `<figure><img src="${task.image}" alt="任务商品源图" /><figcaption>商品源图</figcaption></figure>`;
@@ -823,7 +2016,7 @@ function openTaskDrawer(taskId) {
         <div class="drawer-visuals">${originalVisuals}${productVisuals}<figure><img src="${task.outputImage}" alt="AI 生成结果" /><figcaption>最新 AI 结果</figcaption></figure></div>
         <section class="drawer-section"><div class="drawer-section-title"><h3>生产进度</h3><span>${task.progress}%</span></div><div class="drawer-progress"><span style="width:${task.progress}%"></span></div><p>${task.note}</p></section>
         ${task.error ? `<div class="task-error"><i data-lucide="triangle-alert"></i><div><strong>任务异常</strong><p>${task.error}</p></div></div>` : ''}
-        <section class="drawer-section"><div class="drawer-section-title"><h3>任务字段快照</h3><span>已锁定</span></div><dl class="task-detail-grid"><div><dt>上传原图</dt><dd>${task.originalImageCount ? `${task.originalImageCount} 张 · ${(task.originalImageNames || []).join('、')}` : '未上传'}</dd></div><div><dt>关联单品</dt><dd>${taskProducts.length ? `${taskProducts.length} 件 · ${[...new Set(taskProducts.map(product => product.category.replace('儿童', '')))].join('、')}` : '未关联'}</dd></div><div><dt>SKU</dt><dd>${(task.skus || [task.sku]).join('、')}</dd></div><div><dt>图片类型</dt><dd>${task.type}</dd></div><div><dt>生产模板</dt><dd>${task.template}</dd></div><div><dt>投放渠道</dt><dd>${taskChannels(task).join('、')}</dd></div><div><dt>画布规格</dt><dd>${task.ratio} · ${task.dimensions}</dd></div><div><dt>生成模型</dt><dd>${task.model}</dd></div><div><dt>自动工作流</dt><dd>${task.workflow}</dd></div><div><dt>交付策略</dt><dd>生成后创建渠道交付包</dd></div><div><dt>归档策略</dt><dd>${task.archiveRule}</dd></div></dl></section>
+        <section class="drawer-section"><div class="drawer-section-title"><h3>任务字段快照</h3><span>已锁定</span></div><dl class="task-detail-grid"><div><dt>上传原图</dt><dd>${task.originalImageCount ? `${task.originalImageCount} 张 · ${(task.originalImageNames || []).join('、')}` : '未上传'}</dd></div><div><dt>关联单品</dt><dd>${taskProducts.length ? `${taskProducts.length} 件 · ${[...new Set(taskProducts.map(product => product.category.replace('儿童', '')))].join('、')}` : '未关联'}</dd></div><div><dt>SKU</dt><dd>${(task.skus || [task.sku]).join('、')}</dd></div><div><dt>图片类型</dt><dd>${task.type}</dd></div><div><dt>生产模板</dt><dd>${task.template}</dd></div><div><dt>投放渠道</dt><dd>${taskChannels(task).join('、')}</dd></div><div><dt>画布规格</dt><dd>${task.ratio} · ${task.dimensions}</dd></div><div><dt>生成模型</dt><dd>${task.model}</dd></div><div><dt>自动工作流</dt><dd>${task.workflow}</dd></div>${taskSellingPoints(task).length ? `<div class="detail-selling-points-snapshot"><dt>自定义卖点文案</dt><dd>${escapeHtml(taskSellingPoints(task).join(' / '))}</dd></div>` : ''}<div><dt>交付策略</dt><dd>生成后创建渠道交付包</dd></div><div><dt>归档策略</dt><dd>${task.archiveRule}</dd></div></dl></section>
         <section class="drawer-section"><div class="drawer-section-title"><h3>任务时间线</h3></div><ol class="task-timeline">${timeline.map(item => `<li class="${item.state}"><span></span><div><strong>${item.title}</strong><small>${item.time}</small></div></li>`).join('')}</ol></section>
       </div>
       <footer class="drawer-foot">${taskDrawerActions(task)}</footer>
@@ -951,6 +2144,34 @@ function renderCreateModeComparison(mode, compact = false) {
   </div>`;
 }
 
+function renderDetailReferenceCard(role, title, authority, help, icon, task = activeCreateTask()) {
+  const reference = detailReferenceValue(role, task);
+  const inputId = `task-detail-${role}-image`;
+  return `<article class="detail-reference-card ${reference.image ? 'is-ready' : ''}" data-detail-reference-field="${role}">
+    <input id="${inputId}" class="original-upload-input" type="file" accept="image/jpeg,image/png,image/webp" data-detail-reference-upload="${role}" />
+    <header><span><i data-lucide="${icon}"></i></span><div><em>${authority}</em><strong>${title}</strong></div>${reference.image ? '<b><i data-lucide="circle-check"></i>已就绪</b>' : '<b>必填</b>'}</header>
+    ${reference.image
+      ? `<div class="detail-reference-preview"><img src="${reference.image}" alt="${escapeHtml(title)}预览" /><span><strong>${escapeHtml(reference.name || title)}</strong><small>${escapeHtml(help)}</small></span><div><label for="${inputId}">替换</label><button type="button" data-action="clear-detail-reference" data-role="${role}">清除</button></div></div>`
+      : `<label class="detail-reference-empty" for="${inputId}"><i data-lucide="image-up"></i><span><strong>上传${title}</strong><small>${escapeHtml(help)}</small></span><i data-lucide="chevron-right"></i></label>`}
+  </article>`;
+}
+
+function renderDetailWorkflowInputs(task = activeCreateTask()) {
+  const focus = selectedDetailFocus(task, false);
+  return `<section id="detail-workflow-inputs" class="primary-asset-section full detail-workflow-section" aria-labelledby="detail-workflow-title">
+    <div class="primary-asset-head"><span class="primary-asset-icon"><i data-lucide="workflow"></i></span><div><h3 id="detail-workflow-title">临时服装细节图工作流</h3><p>依次提供三张参考图。每张图只负责一种信息，系统不会把模板衣服的口袋形状套到当前衣服上。</p></div></div>
+    <div class="detail-reference-grid">
+      ${renderDetailReferenceCard('garment', '服装模特图', '结构与人物最高依据', '识别当前衣服真实口袋、开口方向、门襟、绗线、辅料及模特手部。', 'person-standing', task)}
+      ${renderDetailReferenceCard('material', '口袋内衬材质图', '内衬纹理与颜色唯一依据', '精确复刻细密纹理、织纹方向、薄度、短绒和综合色调；不得改变羽绒服外层。', 'swatch-book', task)}
+      ${renderDetailReferenceCard('template', '拉出内衬动作模板', '动作与右侧留白依据', '手从真实口袋拉出内衬，主体靠左，右侧保留干净连续留白；不复制模板口袋形状。', 'layout-template', task)}
+    </div>
+    <div class="detail-workflow-controls">
+      <div class="form-field"><label for="task-detail-focus">细节部位</label><select id="task-detail-focus">${DETAIL_FOCUS_OPTIONS.map(item => `<option value="${item.id}" ${item.id === focus.id ? 'selected' : ''}>${item.label}</option>`).join('')}</select><small class="field-help">默认按模板完成“拉出内衬 + 主体靠左 + 右侧留白”，口袋形状仍以当前衣服为准。</small></div>
+      <div class="detail-structure-lock"><i data-lucide="shield-check"></i><span><strong>口袋结构保护已锁定</strong><small>口袋形状、开口方向、位置、袋唇或袋盖、拉链和缝线全部来自服装模特图；模板只控制画面表现。</small></span></div>
+    </div>
+  </section>`;
+}
+
 function openCreateModePreview(modeId) {
   const mode = createModes.find(item => item.id === modeId);
   if (!mode) return;
@@ -965,29 +2186,62 @@ function openCreateModePreview(modeId) {
   refreshIcons();
 }
 
+function openResultImagePreview(taskId, productId, candidateIndex = 0, kind = 'result') {
+  const task = taskItems.find(item => item.id === taskId);
+  if (!task) return;
+  const normalizedProductId = productId || 'uploaded-source';
+  const group = createResultGroups(task).find(item => (item.productId || 'uploaded-source') === normalizedProductId) || createResultGroups(task)[0];
+  const resultImages = group?.images?.length ? group.images : [task.outputImage || task.image];
+  const sourceImage = createResultSourceImage(task, normalizedProductId);
+  const previewImages = kind === 'source' ? [sourceImage] : resultImages;
+  const index = Math.max(0, Math.min(Number(candidateIndex || 0), previewImages.length - 1));
+  const image = previewImages[index];
+  if (!image) return showToast('当前图片暂不可预览', 'image-off');
+  const labels = kind === 'source' ? ['商品原图'] : previewImages.map((_, itemIndex) => group?.viewLabels?.[itemIndex] || `候选 ${itemIndex + 1}`);
+  const label = labels[index];
+  modalRoot.innerHTML = `<div class="modal-backdrop result-preview-backdrop" data-action="close-modal"><section class="modal result-preview-modal" role="dialog" aria-modal="true" aria-labelledby="result-preview-title" data-modal-content data-result-preview data-task-id="${task.id}" data-product-id="${escapeHtml(normalizedProductId)}" data-preview-kind="${kind}" data-preview-index="${index}">
+    <header class="result-preview-head"><div><span>${escapeHtml(task.batch)}</span><h2 id="result-preview-title">${escapeHtml(label)}</h2><p>${kind === 'source' ? '商品原始参考图' : `${index + 1} / ${previewImages.length} · 点击缩略图或使用方向键切换`}</p></div><div><a class="btn btn-quiet" href="${escapeHtml(image)}" target="_blank" rel="noopener noreferrer"><i data-lucide="external-link"></i>原图尺寸</a><button class="modal-close" title="关闭预览" data-action="close-modal"><i data-lucide="x"></i></button></div></header>
+    <div class="result-preview-stage ${previewImages.length > 1 ? '' : 'is-single'}">
+      ${previewImages.length > 1 ? `<button type="button" class="result-preview-nav is-previous" data-action="preview-result-previous" aria-label="查看上一张"><i data-lucide="chevron-left"></i></button>` : ''}
+      <figure><img src="${escapeHtml(image)}" alt="${escapeHtml(label)}大图预览" /><figcaption><strong>${escapeHtml(label)}</strong><span>${kind === 'source' ? '原始参考图' : `完整画布 · ${task.ratio || '原比例'}`}</span></figcaption></figure>
+      ${previewImages.length > 1 ? `<button type="button" class="result-preview-nav is-next" data-action="preview-result-next" aria-label="查看下一张"><i data-lucide="chevron-right"></i></button>` : ''}
+    </div>
+    ${previewImages.length > 1 ? `<div class="result-preview-thumbnails" role="list" aria-label="生成结果切换">${previewImages.map((item, itemIndex) => `<button type="button" class="${itemIndex === index ? 'is-active' : ''}" data-action="preview-result-image" data-task-id="${task.id}" data-product-id="${escapeHtml(normalizedProductId)}" data-kind="result" data-index="${itemIndex}" role="listitem"><img src="${escapeHtml(item)}" alt="${escapeHtml(labels[itemIndex])}" /><span>${escapeHtml(labels[itemIndex])}</span></button>`).join('')}</div>` : ''}
+  </section></div>`;
+  refreshIcons();
+  requestAnimationFrame(() => modalRoot.querySelector('.result-preview-modal .modal-close')?.focus());
+}
+
 function createModeAssetStatus(mode, templateName) {
+  const sceneSource = mode?.id === 'scene' ? selectedSceneTryonSource(activeCreateTask(), false) : null;
   const requirements = {
     tryon: [
       { kind: 'model', stateKey: 'createDigitalModelId' },
       { kind: 'pose', stateKey: 'createPoseId' }
     ],
-    scene: [
-      { kind: 'model', stateKey: 'createDigitalModelId' },
-      { kind: 'pose', stateKey: 'createPoseId' },
-      { kind: 'scene', stateKey: 'createSceneId' }
-    ]
+    scene: sceneSource
+      ? [{ kind: 'scene', stateKey: 'createSceneId' }]
+      : [
+          { kind: 'model', stateKey: 'createDigitalModelId' },
+          { kind: 'pose', stateKey: 'createPoseId' },
+          { kind: 'scene', stateKey: 'createSceneId' }
+        ]
   }[mode?.id] || [];
   const selections = requirements.map(requirement => {
-    const options = templateAssetItems(requirement.kind, templateName);
-    const selected = selectedShootingAsset(options, state[requirement.stateKey]);
+    const options = requirement.kind === 'scene' && mode?.id === 'scene'
+      ? sceneItems.filter(item => item.status === '已启用')
+      : templateAssetItems(requirement.kind, templateName);
+    const selected = requirement.kind === 'scene' && mode?.id === 'scene'
+      ? selectedSceneBackground(activeCreateTask(), false)
+      : selectedShootingAsset(options, state[requirement.stateKey]);
     const isWesternModel = requirement.kind !== 'model' || selected?.style?.includes('欧美');
     return { ...requirement, options, selected, ready: Boolean(options.length && selected && isWesternModel) };
   });
   return {
     required: requirements.length > 0,
     ready: selections.every(item => item.ready),
-    label: mode?.id === 'tryon' ? '欧美童模与姿势' : mode?.id === 'scene' ? '欧美童模、姿势与场景' : '品牌规则',
-    summary: selections.map(item => item.selected?.name).filter(Boolean).join(' / ') || '缺少绑定资产'
+    label: mode?.id === 'tryon' ? '欧美童模与姿势' : mode?.id === 'scene' ? (sceneSource ? '上身图结果与背景预设' : '欧美童模、姿势与背景预设') : '品牌规则',
+    summary: [sceneSource?.name, ...selections.map(item => item.selected?.name)].filter(Boolean).join(' / ') || (requirements.length ? '缺少绑定资产' : '无需额外资产')
   };
 }
 
@@ -1009,7 +2263,7 @@ function renderCreateModeHub() {
 }
 
 function createModeForTask(task) {
-  const modeByType = { '白底图': 'white', '模特图': 'tryon', '场景图': 'scene', '主图': 'scene', '详情图': 'detail' };
+  const modeByType = { '白底图': 'white', '模特图': 'tryon', '场景图': 'scene', '主图': 'scene', '详情图': 'detail', '产品详情页': 'product-detail' };
   return createModes.find(mode => mode.id === modeByType[task?.type]) || createModes.find(mode => mode.id === state.createMode) || null;
 }
 
@@ -1021,12 +2275,46 @@ function createResultGroups(task) {
   if (!task) return [];
   const groups = Array.isArray(task.generatedOutputsByProduct) ? task.generatedOutputsByProduct : [];
   if (groups.length) return groups;
-  return [{ productId: task.productId || 'uploaded-source', sku: task.sku, candidateCount: Math.max(3, task.candidatesPerProduct || 3), images: Array.from({ length: Math.max(3, task.candidatesPerProduct || 3) }, () => task.outputImage || task.image) }];
+  const minimumCandidates = task.integration === 'kie' ? 1 : 3;
+  const candidateCount = Math.max(minimumCandidates, task.candidatesPerProduct || minimumCandidates);
+  return [{ productId: task.productId || 'uploaded-source', sku: task.sku, candidateCount, images: Array.from({ length: candidateCount }, () => task.outputImage || task.image) }];
 }
 
 function createResultSourceImage(task, productId) {
   const product = productCatalog.find(item => item.id === productId);
+  if (task?.type === '详情图' && task.detailGarmentImage) return task.detailGarmentImage;
   return task?.originalImages?.[0] || product?.image || task?.image || images.demoSource;
+}
+
+function taskSellingPoints(task) {
+  return Array.isArray(task?.sellingPoints) ? task.sellingPoints.filter(Boolean) : [];
+}
+
+function renderDetailSellingPoints(task) {
+  const points = taskSellingPoints(task);
+  if (!points.length) return '';
+  return `<div class="detail-selling-points-preview"><span><i data-lucide="type"></i>本次卖点文案</span><div>${points.map(point => `<b>${escapeHtml(point)}</b>`).join('')}</div></div>`;
+}
+
+function renderVisualStandardChecklist(task) {
+  if (!task || !['白底图', '模特图', '详情图', '产品详情页'].includes(task.type)) return '';
+  const volumeLabel = GARMENT_VOLUME_OPTIONS.find(item => item.id === task.garmentVolume)?.label.replace('（推荐）', '') || '按原图还原';
+  const lightingLabel = TRYON_LIGHTING_OPTIONS.find(item => item.id === task.tryonLighting)?.label.replace('（推荐）', '') || '中性自然日光';
+  const checks = task.type === '产品详情页'
+    ? ['模块顺序符合调研基线', '商品结构与颜色不串款', '模特、穿搭与背景一致', '参数尺码逐字来自资料', '无虚构科技、认证或颜色', '每张仅对应一个详情模块']
+    : task.type === '详情图'
+    ? ['衣服与人物来自模特图', '口袋形状与位置真实', '面料颜色和纹理来自材质图', '只复用模板构图与动作', '材质不越过结构边界', '单张成图、无文字水印']
+    : task.type === '白底图'
+    ? ['#FFFFFF 纯白零阴影', '商品完整且安全留白', '褶皱仅在真实结构受力处', `${volumeLabel}且不改版型`, '结构、颜色与材质一致', '单图单视角、无人物人台']
+    : [
+        '同一模特脸部与发型',
+        '同一整套穿搭与鞋履',
+        task.tryonShotSet === 'closed' ? '拉链牙全段咬合、拉头位于领口且不露内搭' : '拉链状态符合所选套组',
+        '褶皱仅在真实穿着受力处',
+        `${volumeLabel}且不改版型`,
+        `整套保持${lightingLabel}`
+      ];
+  return `<div class="visual-standard-checklist"><span><i data-lucide="clipboard-check"></i><strong>视觉规范验收</strong><small>生成结果需逐张人工确认，不以虚拟一致性分数代替验收。</small></span><div>${checks.map(check => `<i><em></em>${check}</i>`).join('')}</div></div>`;
 }
 
 function renderCreateResultWorkspace(task, mode) {
@@ -1034,7 +2322,7 @@ function renderCreateResultWorkspace(task, mode) {
     return `<section id="create-result-workspace" class="create-result-workspace is-empty" aria-live="polite">
       <header class="create-result-head"><div><span class="create-result-kicker">生成结果</span><h2>配置一次，结果就在这里出现</h2><p>完成商品、模板和必选拍摄资产后开始生成，不会跳转到任务列表。</p></div>${status('等待配置')}</header>
       <div class="create-result-empty-visual">
-        <figure><img src="${mode.result}" alt="${escapeHtml(mode.title)}效果示例" /><figcaption>生成完成后，可在这里直接比较原图和3张候选图</figcaption></figure>
+        <figure><img src="${mode.result}" alt="${escapeHtml(mode.title)}效果示例" /><figcaption>生成完成后，可在这里直接比较原图和${mode.id === 'white' ? '所选商品标准视图套组' : mode.apiModel ? '实时生成结果' : '3张候选图'}</figcaption></figure>
       </div>
       <ol class="create-result-guide" aria-label="生成流程">
         <li><span>1</span><div><strong>完成配置</strong><small>选择商品和必要资产</small></div></li>
@@ -1044,26 +2332,48 @@ function renderCreateResultWorkspace(task, mode) {
     </section>`;
   }
 
-  if (task.status === '生成中') {
+  const retainedGroups = createResultGroups(task);
+  const isSingleRegenerating = task.status === '生成中'
+    && Boolean(task.singleRegeneration)
+    && retainedGroups.some(group => group.images?.length);
+  const draftTryonShotSet = task.type === '模特图'
+    && state.tryonShotSetDraftTaskId === task.id
+    && state.tryonShotSet !== (task.tryonShotSet || 'closed')
+      ? tryonShotSet(state.tryonShotSet)
+      : null;
+  const draftTryonNotice = draftTryonShotSet
+    ? `<div class="tryon-shot-set-draft-banner"><i data-lucide="settings-2"></i><span><strong>已选择${escapeHtml(draftTryonShotSet.label)}，尚未提交生成</strong><small>当前右侧仍显示上一次生成的旧图。只有点击“按新套组重新生成整套”后，才会从新的首张定妆图开始生成。</small></span><button class="btn btn-primary btn-sm" data-action="retry-task" data-id="${task.id}"><i data-lucide="rotate-ccw"></i>按新套组重新生成整套</button></div>`
+    : '';
+
+  if (task.status === '生成中' && !isSingleRegenerating) {
     const completed = Math.max(0, Number(String(task.outputs || '0').split('/')[0].trim()) || 0);
-    const total = Math.max(3, Number(task.candidateCount || 3));
+    const minimumCandidates = task.integration === 'kie' ? 1 : 3;
+    const total = Math.max(minimumCandidates, Number(task.candidateCount || minimumCandidates));
+    const progressLabels = task.type === '白底图' && task.integration === 'kie'
+      ? whiteViewSet(task.whiteViewSet).views.map(view => view.label)
+      : [];
     return `<section id="create-result-workspace" class="create-result-workspace is-generating" aria-live="polite">
       <header class="create-result-head"><div><span class="create-result-kicker">${escapeHtml(task.batch)}</span><h2>${task.paused ? '任务已暂停' : '正在生成候选图'}</h2><p>${task.paused ? '继续任务后，将从当前阶段恢复生成。' : `正在处理 ${Math.max(1, task.productIds?.length || 1)} 件单品，结果会自动出现在当前页面。`}</p></div>${taskBadge(task)}</header>
       <div class="create-live-progress"><div><span style="width:${Math.max(8, Math.min(100, task.progress))}%"></span></div><p><strong>${task.progress}%</strong><span>已返回 ${completed} / ${total} 张候选</span></p></div>
-      <div class="create-result-skeletons">${Array.from({ length: 3 }, (_, index) => `<div class="create-result-skeleton ${index < completed ? 'is-ready' : ''}"><span></span><small>${index < completed ? `候选 ${index + 1} 已返回` : `候选 ${index + 1} 生成中`}</small></div>`).join('')}</div>
+      ${renderDetailSellingPoints(task)}
+      <div class="create-result-skeletons">${Array.from({ length: Math.min(3, total) }, (_, index) => `<div class="create-result-skeleton ${index < completed ? 'is-ready' : ''}"><span></span><small>${index < completed ? `${progressLabels[index] || `候选 ${index + 1}`}已返回` : `${progressLabels[index] || `候选 ${index + 1}`}生成中`}</small></div>`).join('')}</div>
       <div class="create-generation-note"><i data-lucide="sparkles"></i><span><strong>${task.events?.find(event => event.state === 'is-current')?.title || 'AI 正在生成候选图'}</strong><small>可以留在当前页面，任务完成后会自动刷新结果。</small></span></div>
     </section>`;
   }
 
   if (task.status === '异常') {
+    const canRevalidateExistingResults = task.integration === 'kie'
+      && task.externalTasks?.length
+      && task.externalTasks.every(remote => remote.taskId);
     return `<section id="create-result-workspace" class="create-result-workspace is-error" aria-live="polite">
       <header class="create-result-head"><div><span class="create-result-kicker">${escapeHtml(task.batch)}</span><h2>本次生成未完成</h2><p>${escapeHtml(task.error || '生成服务返回异常，请检查配置后重试。')}</p></div>${taskBadge(task)}</header>
-      <div class="create-result-error"><i data-lucide="triangle-alert"></i><div><strong>候选图暂未生成</strong><p>源图和任务配置已保留，可在任务详情中查看原因并重新生成。</p></div></div>
-      <div class="create-result-actions"><button class="btn" data-action="open-task" data-id="${task.id}"><i data-lucide="list-tree"></i>查看任务详情</button><button class="btn btn-primary" data-action="retry-task" data-id="${task.id}"><i data-lucide="rotate-ccw"></i>重新生成</button></div>
+      ${draftTryonNotice}
+      <div class="create-result-error"><i data-lucide="triangle-alert"></i><div><strong>${escapeHtml(task.error || '候选图暂未生成')}</strong><p>源图和任务配置已保留。请根据上方接口原因处理后重新生成；再次失败时可直接查看服务端日志定位。</p></div></div>
+      <div class="create-result-actions"><button class="btn" data-action="open-task" data-id="${task.id}"><i data-lucide="list-tree"></i>查看任务详情</button>${canRevalidateExistingResults ? `<button class="btn btn-primary" data-action="revalidate-kie-results" data-id="${task.id}"><i data-lucide="scan-search"></i>重新校验现有结果</button>` : ''}<button class="btn ${canRevalidateExistingResults ? '' : 'btn-primary'}" data-action="retry-task" data-id="${task.id}"><i data-lucide="rotate-ccw"></i>重新生成</button></div>
     </section>`;
   }
 
-  const groups = createResultGroups(task);
+  const groups = retainedGroups;
   const activeGroup = groups.find(group => group.productId === state.createResultProductId) || groups[0];
   const candidates = activeGroup?.images?.length ? activeGroup.images : [task.outputImage || task.image];
   const candidateIndex = Math.min(state.createResultCandidateIndex, candidates.length - 1);
@@ -1071,19 +2381,38 @@ function renderCreateResultWorkspace(task, mode) {
   const product = productCatalog.find(item => item.id === activeGroup?.productId);
   const selectedIndex = task.selectedCandidates?.[activeGroup?.productId || 'uploaded-source'];
   const hasSelected = Number.isInteger(selectedIndex);
-  return `<section id="create-result-workspace" class="create-result-workspace is-complete" aria-live="polite">
-    <header class="create-result-head"><div><span class="create-result-kicker">${escapeHtml(task.batch)}</span><h2>候选图已生成</h2><p>比较原图和候选效果，选择满意图片后进入渠道交付。</p></div>${taskBadge(task)}</header>
+  const isWhiteSet = task.type === '白底图' && task.integration === 'kie';
+  const candidateLabel = activeGroup?.viewLabels?.[candidateIndex] || `候选 ${candidateIndex + 1}`;
+  const sourceImage = createResultSourceImage(task, activeGroup?.productId);
+  return `<section id="create-result-workspace" class="create-result-workspace is-complete ${isSingleRegenerating ? 'is-single-regenerating' : ''}" aria-live="polite">
+    <header class="create-result-head"><div><span class="create-result-kicker">${escapeHtml(task.batch)}</span><h2>${isSingleRegenerating ? `正在更新${escapeHtml(task.singleRegeneration?.label || '单张图片')}` : isWhiteSet ? '商品标准视图已生成' : task.type === '产品详情页' ? '详情页模块已生成' : '拍摄套组已生成'}</h2><p>${isSingleRegenerating ? '当前旧图会保留到新结果返回，组内其它图片不会重新生成。' : isWhiteSet ? `${escapeHtml(task.whiteViewSetLabel || '商品视图套组')}已保留为交付图片，可选择其中一张作为成品封面。` : task.type === '产品详情页' ? '按模块检查商品、模特、数据与版式准确性，可对任意单张模块独立重生。' : '按套组逐张检查模特、服装、穿搭、背景和镜头一致性，再选择成品。'}</p></div>${taskBadge(task)}</header>
+    ${draftTryonNotice}
+    ${isSingleRegenerating ? `<div class="single-regeneration-banner"><i data-lucide="refresh-cw"></i><span><strong>${escapeHtml(task.singleRegeneration?.label || '该图片')}正在重新生成</strong><small>${task.type === '模特图' ? '以首张定妆图锁定同一模特、同一服装、同一内搭与同一背景' : '按当前商品结构、纯白零阴影与安全留白规范单独重生'}；其它 ${Math.max(0, candidates.length - 1)} 张保持不变。</small></span></div>` : ''}
     ${groups.length > 1 ? `<div class="create-result-products" role="tablist" aria-label="按单品查看候选结果">${groups.map((group, index) => {
       const item = productCatalog.find(productItem => productItem.id === group.productId);
       return `<button class="${group === activeGroup ? 'is-active' : ''}" data-action="create-result-product" data-product-id="${group.productId}"><img src="${item?.image || group.images?.[0] || task.image}" alt="${escapeHtml(item?.name || group.sku || `单品 ${index + 1}`)}" /><span><strong>${escapeHtml(item?.name || `单品 ${index + 1}`)}</strong><small>${escapeHtml(group.sku || '')}</small></span></button>`;
     }).join('')}</div>` : ''}
     <div class="create-result-compare">
-      <figure class="is-source"><div><img src="${createResultSourceImage(task, activeGroup?.productId)}" alt="商品原图" /></div><figcaption><span>商品原图</span><small>${escapeHtml(product?.sku || activeGroup?.sku || task.sku)}</small></figcaption></figure>
-      <figure class="is-result"><div><img src="${candidateImage}" alt="AI 生成候选 ${candidateIndex + 1}" /></div><figcaption><span>候选 ${candidateIndex + 1}</span><small>一致性 ${Math.max(82, Number(task.consistency || 95) - candidateIndex)}%</small></figcaption></figure>
+      <figure class="is-source"><button type="button" class="result-image-trigger" data-action="preview-result-image" data-task-id="${task.id}" data-product-id="${activeGroup?.productId || 'uploaded-source'}" data-kind="source" data-index="0" aria-label="放大查看商品原图"><img src="${sourceImage}" alt="商品原图" /><span><i data-lucide="maximize-2"></i>放大查看</span></button><figcaption><span>商品原图</span><small>${escapeHtml(product?.sku || activeGroup?.sku || task.sku)}</small></figcaption></figure>
+      <figure class="is-result"><button type="button" class="result-image-trigger" data-action="preview-result-image" data-task-id="${task.id}" data-product-id="${activeGroup?.productId || 'uploaded-source'}" data-kind="result" data-index="${candidateIndex}" aria-label="放大查看${escapeHtml(candidateLabel)}"><img src="${candidateImage}" alt="AI 生成${escapeHtml(candidateLabel)}" data-generated-result /><span><i data-lucide="maximize-2"></i>放大查看</span></button><figcaption><span>${escapeHtml(candidateLabel)}</span><small><b data-actual-result-size>${escapeHtml(task.dimensions || '读取实际尺寸')}</b> · 待按视觉规范验收</small></figcaption></figure>
     </div>
-    <div class="create-candidate-strip" role="list" aria-label="候选图片">${candidates.map((candidate, index) => `<button class="${index === candidateIndex ? 'is-active' : ''} ${selectedIndex === index ? 'is-selected' : ''}" data-action="create-result-candidate" data-product-id="${activeGroup?.productId || 'uploaded-source'}" data-index="${index}" role="listitem"><img src="${candidate}" alt="候选 ${index + 1}" /><span><strong>候选 ${index + 1}</strong><small>${selectedIndex === index ? '已选为成品' : `一致性 ${Math.max(82, Number(task.consistency || 95) - index)}%`}</small></span>${selectedIndex === index ? '<i data-lucide="circle-check"></i>' : ''}</button>`).join('')}</div>
-    <footer class="create-result-footer"><div><strong>${hasSelected ? `已选择候选 ${selectedIndex + 1}` : '请选择一张候选图'}</strong><span>${hasSelected ? '渠道交付包已同步为当前候选' : '选中后仍可切换，不会覆盖原始候选'}</span></div><div class="create-result-actions"><button class="btn" data-action="open-task" data-id="${task.id}"><i data-lucide="list-tree"></i>任务详情</button><button class="btn ${hasSelected && selectedIndex === candidateIndex ? '' : 'btn-primary'}" data-action="create-result-select" data-task-id="${task.id}" data-product-id="${activeGroup?.productId || 'uploaded-source'}" data-index="${candidateIndex}"><i data-lucide="${hasSelected && selectedIndex === candidateIndex ? 'circle-check' : 'check'}"></i>${hasSelected && selectedIndex === candidateIndex ? '当前已选' : '选为成品'}</button>${hasSelected ? `<button class="btn btn-primary" data-action="create-result-delivery" data-task-id="${task.id}"><i data-lucide="send"></i>查看交付包</button>` : ''}</div></footer>
+    ${renderDetailSellingPoints(task)}
+    ${renderVisualStandardChecklist(task)}
+    <div class="create-candidate-strip" role="list" aria-label="${isWhiteSet ? '商品标准视图' : task.type === '产品详情页' ? '详情页模块图片' : '拍摄套组图片'}">${candidates.map((candidate, index) => { const label = activeGroup?.viewLabels?.[index] || `候选 ${index + 1}`; const extension = String(task.format || 'PNG').toLowerCase().replace('jpeg', 'jpg'); const viewName = ({ 正面: 'front', 左侧: 'left', 右侧: 'right', 侧面: 'side', 背面: 'back', 上身效果: 'tryon' })[label] || `candidate-${index + 1}`; const fileName = `${task.batch || 'KIE'}-${activeGroup?.sku || task.sku || 'product'}-${viewName}.${extension}`.replace(/[\\/:*?"<>|]+/g, '-'); const canRegenerate = task.integration === 'kie' && ['白底图', '模特图', '详情图', '产品详情页'].includes(task.type) && !['已完成', '已归档'].includes(task.status); const isRegeneratingThis = isSingleRegenerating && Number(task.singleRegeneration?.candidateIndex) === index && task.singleRegeneration?.productId === (activeGroup?.productId || 'uploaded-source'); return `<div class="create-candidate-item ${index === candidateIndex ? 'is-active' : ''} ${selectedIndex === index ? 'is-selected' : ''} ${isRegeneratingThis ? 'is-regenerating' : ''}" role="listitem"><button class="create-candidate-select" data-action="create-result-candidate" data-product-id="${activeGroup?.productId || 'uploaded-source'}" data-index="${index}"><img src="${candidate}" alt="${escapeHtml(label)}" /><span><strong>${escapeHtml(label)}</strong><small>${isRegeneratingThis ? '新图生成中，当前为原图' : selectedIndex === index ? '已选为封面' : '待按规范验收'}</small></span>${selectedIndex === index ? '<i data-lucide="circle-check"></i>' : ''}</button>${canRegenerate ? `<button type="button" class="candidate-regenerate-button" data-action="regenerate-result-image" data-task-id="${task.id}" data-product-id="${activeGroup?.productId || 'uploaded-source'}" data-index="${index}" ${isSingleRegenerating ? 'disabled' : ''} aria-label="重新生成${escapeHtml(label)}"><i data-lucide="${isRegeneratingThis ? 'loader-circle' : 'refresh-cw'}"></i><span>${isRegeneratingThis ? '生成中' : '重生'}</span></button>` : ''}<button type="button" class="candidate-download-button" data-action="download-result-image" data-url="${encodeURIComponent(candidate)}" data-filename="${escapeHtml(fileName)}" data-require-native-four-k="${task.resolution === '4K' ? 'true' : 'false'}" aria-label="下载${escapeHtml(label)}"><i data-lucide="download"></i><span>下载</span></button></div>`; }).join('')}</div>
+    <footer class="create-result-footer"><div><strong>${hasSelected ? `已选择${activeGroup?.viewLabels?.[selectedIndex] || `候选 ${selectedIndex + 1}`}` : (isWhiteSet ? '请选择一张作为成品封面' : '请选择一张套组图片')}</strong><span>${isWhiteSet ? '整套标准视图都会进入交付包，封面仅用于列表展示' : hasSelected ? '渠道交付包已同步为当前候选' : '选中后仍可切换，不会覆盖原始套组'}</span></div><div class="create-result-actions"><button class="btn" data-action="open-task" data-id="${task.id}"><i data-lucide="list-tree"></i>任务详情</button><button class="btn ${hasSelected && selectedIndex === candidateIndex ? '' : 'btn-primary'}" data-action="create-result-select" data-task-id="${task.id}" data-product-id="${activeGroup?.productId || 'uploaded-source'}" data-index="${candidateIndex}"><i data-lucide="${hasSelected && selectedIndex === candidateIndex ? 'circle-check' : 'check'}"></i>${hasSelected && selectedIndex === candidateIndex ? '当前封面' : (isWhiteSet ? '设为封面' : '选为成品')}</button>${hasSelected ? `<button class="btn btn-primary" data-action="create-result-delivery" data-task-id="${task.id}"><i data-lucide="send"></i>查看交付包</button>` : ''}</div></footer>
   </section>`;
+}
+
+function syncGeneratedResultDimensions(scope = document) {
+  scope.querySelectorAll('img[data-generated-result]').forEach(image => {
+    const update = () => {
+      if (!image.naturalWidth || !image.naturalHeight) return;
+      const label = image.closest('figure')?.querySelector('[data-actual-result-size]');
+      if (label) label.textContent = `${image.naturalWidth} × ${image.naturalHeight} px`;
+    };
+    if (image.complete) update();
+    else image.addEventListener('load', update, { once: true });
+  });
 }
 
 function refreshCreateResultWorkspace(task = activeCreateTask()) {
@@ -1094,6 +2423,7 @@ function refreshCreateResultWorkspace(task = activeCreateTask()) {
   workspace.outerHTML = renderCreateResultWorkspace(task, mode);
   refreshIcons();
   applyRolePermissions();
+  syncGeneratedResultDimensions(document.getElementById('create-result-workspace'));
 }
 
 function renderCreate() {
@@ -1101,11 +2431,12 @@ function renderCreate() {
   if (!mode) return renderCreateModeHub();
 
   const selectableProducts = availableBrandProducts();
+  if (['detail', 'product-detail'].includes(mode.id) && state.createProductIds.length > 1) state.createProductIds = state.createProductIds.slice(0, 1);
   const selectedProducts = selectableProducts.filter(product => state.createProductIds.includes(product.id));
   const selectedProduct = selectedProducts[0] || null;
   state.createProductId = selectedProduct?.id || '';
   const channels = configuredChannels();
-  const workflows = configuredWorkflows();
+  const workflows = [...new Set([mode.workflow, ...configuredWorkflows()].filter(Boolean))];
   const compatibleTemplates = templatesForImageType(mode.type);
   const selectedTemplate = compatibleTemplates.find(template => template.title === mode.template) || compatibleTemplates[0];
   const assetTemplateName = selectedTemplate?.title || mode.template;
@@ -1115,6 +2446,25 @@ function renderCreate() {
   const taskName = selectedProducts.length > 1
     ? `${selectedProducts.length} 件单品 · ${mode.title}`
     : selectedProduct ? `${selectedProduct.name} · ${selectedProduct.color}${mode.title}` : `${mode.title}任务`;
+  const detailSellingPoints = currentTask?.sellingPoints?.join('\n') || state.detailSellingPoints;
+  const tryonPresentation = selectedTryonPresentation(currentTask, false);
+  const tryonShots = selectedTryonShotSet(currentTask, false);
+  const hasTryonShotSetDraft = mode.id === 'tryon'
+    && state.tryonShotSetDraftTaskId === (currentTask?.id || 'new');
+  const storedGenerationPrompt = hasTryonShotSetDraft
+    ? state.generationPrompts?.[mode.id] || currentTask?.prompt || defaultGenerationPrompt(mode)
+    : currentTask?.prompt || state.generationPrompts?.[mode.id] || defaultGenerationPrompt(mode);
+  const generationPrompt = mode.id === 'white'
+    ? sanitizeWhiteGenerationPrompt(storedGenerationPrompt)
+    : mode.id === 'tryon'
+      ? applyTryonSettingsToPrompt(storedGenerationPrompt, tryonPresentation)
+      : storedGenerationPrompt;
+  const garmentStructure = currentTask?.garmentStructure || currentTask?.hoodType || state.garmentStructure || state.whiteHoodType || 'reference';
+  const garmentVolume = currentTask?.garmentVolume || state.garmentVolume || 'reference';
+  const whiteScale = selectedWhiteSubjectScale(currentTask, false);
+  const kieModelId = selectedKieModelForMode(mode, currentTask);
+  const kieResolution = currentTask?.resolution || state.kieResolution || (kieModelId === 'nano-banana-pro' ? '2K' : 'default');
+  const fourKStrategy = currentTask?.fourKStrategy || state.fourKStrategy || 'clean-two-pass';
   root.innerHTML = `
     ${pageHeader(mode.title, mode.description, `<button class="btn btn-quiet" data-action="reset-create-mode"><i data-lucide="layout-grid"></i>更换类型</button><button class="btn btn-quiet" data-action="go-dashboard"><i data-lucide="arrow-left"></i>返回工作台</button>`)}
     <section class="create-mode-lock">
@@ -1128,30 +2478,57 @@ function renderCreate() {
         <div class="panel-body">
           <form id="create-page-form" class="form-grid generation-form">
             <input id="task-type" type="hidden" value="${mode.type}" />
+            ${renderKieApiStatus(mode)}
+            ${mode.id === 'scene' ? `${renderSceneTryonSourcePicker(currentTask)}${renderSceneBackgroundPresets(currentTask)}` : ''}
+            ${mode.id === 'white' ? renderWhiteViewSetPicker(currentTask) : ''}
+            ${mode.id === 'tryon' ? renderTryonShotSetPicker(currentTask) : ''}
+            ${mode.id === 'detail' ? renderDetailWorkflowInputs(currentTask) : ''}
+            ${mode.id === 'product-detail' ? renderProductDetailPagePlanner(currentTask) : ''}
             ${modeAssets.required ? `<section class="primary-asset-section full" aria-labelledby="primary-asset-title">
-              <div class="primary-asset-head"><span class="primary-asset-icon"><i data-lucide="${mode.id === 'scene' ? 'images' : 'person-standing'}"></i></span><div><h3 id="primary-asset-title">${modeAssets.label}</h3><p>${mode.id === 'scene' ? '点击下方卡片，选择本次生成使用的欧美童模、展示姿势和拍摄场景。' : '点击下方卡片，选择本次上身效果使用的欧美童模和展示姿势。'}</p></div></div>
+              <div class="primary-asset-head"><span class="primary-asset-icon"><i data-lucide="${mode.id === 'scene' ? 'images' : 'person-standing'}"></i></span><div><h3 id="primary-asset-title">${modeAssets.label}</h3><p>${mode.id === 'scene' ? '未选择上一步上身图时，可在这里重新指定欧美童模与姿势；已选择上身图时，这些资产仅作为回退，不会覆盖上一步人物。' : '点击下方卡片，选择本次上身效果使用的欧美童模和展示姿势。'}</p></div></div>
               <div id="template-bound-assets" class="template-bound-assets">${renderTemplateAssetFields(assetTemplateName)}</div>
             </section>` : ''}
-            <div class="form-field full"><label>单品库 <small>可多选</small></label>${renderProductPicker('task')}</div>
-            <div class="form-field full"><label for="task-original-images">原图 <small>可选</small></label>${renderOriginalUpload('task')}</div>
+            ${mode.id === 'tryon' ? `<section class="primary-asset-section full tryon-presentation-section" aria-labelledby="tryon-presentation-title">
+              <div class="primary-asset-head"><span class="primary-asset-icon"><i data-lucide="shirt"></i></span><div><h3 id="tryon-presentation-title">上身版型与专业表现</h3><p>套组决定镜头、景别与拉链状态。这里锁定穿着松量、衣长、整体蓬松度、搭配、神态和自然光方案。</p></div></div>
+              <div class="tryon-continuity-lock"><i data-lucide="link-2"></i><span><strong>首张定妆图是唯一一致性锚点</strong><small>后续镜头锁定同一模特脸部、发型、全套穿搭、鞋履、标准白色无缝背景、地面、灯光与阴影，只改变规定视角和动作。</small></span></div>
+              <div class="tryon-presentation-grid">
+                <div class="form-field"><label for="task-tryon-fit">上身版型</label><select id="task-tryon-fit">${TRYON_FIT_OPTIONS.map(item => `<option value="${item.id}" ${item.id === tryonPresentation.fit.id ? 'selected' : ''}>${item.label}</option>`).join('')}</select></div>
+                <div class="form-field"><label for="task-tryon-length">衣长呈现</label><select id="task-tryon-length">${TRYON_LENGTH_OPTIONS.map(item => `<option value="${item.id}" ${item.id === tryonPresentation.length.id ? 'selected' : ''}>${item.label}</option>`).join('')}</select></div>
+                <div class="form-field"><label>拉链状态</label><input id="task-tryon-zipper" type="hidden" value="${tryonShots.zipper}" /><div class="tryon-zipper-lock"><i data-lucide="${tryonShots.zipper === 'open' ? 'unfold-vertical' : 'lock-keyhole'}"></i><span><strong>${tryonPresentation.zipper.label}</strong><small>由${tryonShots.label}自动锁定</small></span></div></div>
+                <div class="form-field"><label for="task-tryon-expression">神态与表情</label><select id="task-tryon-expression">${TRYON_EXPRESSION_OPTIONS.map(item => `<option value="${item.id}" ${item.id === tryonPresentation.expression.id ? 'selected' : ''}>${item.label}</option>`).join('')}</select></div>
+                <div class="form-field"><label for="task-tryon-lighting">自然光方案</label><select id="task-tryon-lighting">${TRYON_LIGHTING_OPTIONS.map(item => `<option value="${item.id}" ${item.id === tryonPresentation.lighting.id ? 'selected' : ''}>${item.label}</option>`).join('')}</select><small class="field-help">整套图锁定同一光位、色温、曝光和阴影；推荐中性自然日光，商品颜色最稳定。</small></div>
+                <div class="form-field"><label for="task-garment-volume">整体蓬松度</label><select id="task-garment-volume">${GARMENT_VOLUME_OPTIONS.map(item => `<option value="${item.id}" ${item.id === garmentVolume ? 'selected' : ''}>${item.label}</option>`).join('')}</select><small class="field-help">只调整填充饱满程度，不改变版型、衣长、肩宽、袖型、绗线或下摆轮廓。</small></div>
+                <div class="form-field full"><label for="task-tryon-styling">整套搭配</label><select id="task-tryon-styling">${TRYON_STYLING_OPTIONS.map(item => `<option value="${item.id}" ${item.id === tryonPresentation.styling.id ? 'selected' : ''}>${item.label}</option>`).join('')}</select><small class="field-help">搭配会在首张定妆时确定，后续套组不得更换内搭、下装、袜子、鞋子或配饰。</small></div>
+              </div>
+              <small class="field-help">版型和衣长仅控制穿着松量，不允许重构纸样。选择敞开套组时，如参考图未展示内里，建议补充一张内里图。</small>
+            </section>` : ''}
+            <div class="form-field full"><label>单品库 <small>${['detail', 'product-detail'].includes(mode.id) ? '可选，仅关联 SKU；最多选择 1 件' : '可多选'}</small></label>${renderProductPicker('task')}</div>
+            ${mode.id === 'tryon' ? renderTryonWhiteReferencePicker(currentTask) : ''}
+            ${mode.id !== 'detail' ? `<div class="form-field full"><label for="task-original-images">${mode.id === 'product-detail' ? '商品白底图 / 三视图' : ['tryon', 'scene'].includes(mode.id) ? '补充原图' : '原图'} <small>${mode.id === 'product-detail' ? '必填；已关联单品有源图时可不上传' : '可选'}</small></label>${renderOriginalUpload('task')}${mode.id === 'tryon' ? '<small class="field-help">选择白底三视图后，该套图将作为商品主参考；这里上传的图片仅在未选择套图时使用。</small>' : mode.id === 'scene' ? '<small class="field-help">选择上一步模特上身图后，该结果将作为人物商品主参考；这里上传的图片仅在未选择上身图结果时使用。</small>' : mode.id === 'product-detail' ? '<small class="field-help">优先上传正面、左侧、右侧、背面和颜色款白底图；这些图片是商品颜色、版型与结构的最高依据。</small>' : ''}</div>` : ''}
             <div class="form-field full"><label for="task-name">任务名称</label><input id="task-name" value="${escapeHtml(taskName)}" /></div>
 
             <div class="form-field"><label>生成类型</label><div class="create-type-readonly"><i data-lucide="${mode.icon}"></i><span><strong>${mode.title}</strong><small>独立功能 · 参数已收敛</small></span></div></div>
             <div class="form-field"><label for="task-template">生产模板</label><select id="task-template">${compatibleTemplates.length ? compatibleTemplates.map(template => `<option ${template.title === selectedTemplate?.title ? 'selected' : ''}>${template.title}</option>`).join('') : '<option value="">后台未配置此图片类型的已启用模板</option>'}</select><small class="field-help">仅显示与${mode.title}匹配的已启用模板。</small></div>
+            ${['white', 'tryon'].includes(mode.id) ? `<div class="form-field full hood-structure-lock"><label for="task-garment-structure">商品结构 <small>硬锁定，不允许模型猜测</small></label><select id="task-garment-structure">${GARMENT_STRUCTURE_OPTIONS.map(item => `<option value="${item.id}" ${item.id === garmentStructure ? 'selected' : ''}>${item.label}</option>`).join('')}</select><small class="field-help">优先选择明确结构；仅在源图清楚且结构无歧义时使用“按参考图保持”。高立领不等于连帽。</small></div>` : ''}
+            ${mode.id === 'white' ? `<div class="form-field full garment-surface-lock"><label for="task-garment-volume">羽绒表面状态 <small>褶皱规则固定，蓬松度可选</small></label><select id="task-garment-volume">${GARMENT_VOLUME_OPTIONS.map(item => `<option value="${item.id}" ${item.id === garmentVolume ? 'selected' : ''}>${item.label}</option>`).join('')}</select><small class="field-help">肘部、腋下、门襟、侧缝和下摆等真实受力处允许自然轻褶；胸背大面与无受力区域保持平整，不生成随机乱褶或塌陷折痕。</small></div>` : ''}
+            ${mode.id === 'white' ? `<div class="visual-standard-lock full"><i data-lucide="badge-check"></i><span><strong>白底图视觉规范已锁定</strong><small>#FFFFFF 纯白、无地面投影、商品完整不裁切、四周安全留白、颜色材质与结构不得变化。</small></span></div>` : ''}
+            ${mode.id === 'tryon' ? `<div class="visual-standard-lock full"><i data-lucide="scan-face"></i><span><strong>方案 E 人物身份与身体比例已锁定</strong><small>固定使用 GPT Image 2 与多参考隔离；保留原始人脸真实感以及头身比、肩宽、躯干与腿长、关节位置和自然相机透视，衣服只能覆盖身体，不能重塑人体。</small></span></div>` : ''}
 
             <details class="advanced-settings full">
-              <summary><span><strong>高级设置</strong><small>渠道、尺寸与一致性要求</small></span><i data-lucide="chevron-down"></i></summary>
+              <summary><span><strong>高级设置</strong><small>渠道、尺寸、提示词与一致性要求</small></span><i data-lucide="chevron-down"></i></summary>
               <div class="advanced-settings-grid form-grid">
+                ${mode.apiModel ? `<div class="form-field full generation-prompt-field"><label for="task-generation-prompt">可编辑提示词 <small>${mode.id === 'tryon' ? '模板 + 当前设置覆盖' : '公共部分'}</small></label><textarea id="task-generation-prompt" maxlength="5000" spellcheck="false">${escapeHtml(generationPrompt)}</textarea><div class="prompt-editor-meta"><small>${mode.id === 'tryon' ? '切换版型、衣长、拉链、神态、自然光或蓬松度后，对应字段会直接替换，不会与模板旧值并存。' : '这里修改的是公共内容。下方同步展示实际提交给模型的全部提示词，包括商品上下文、视角规则和强制约束。'}</small><span><b id="generation-prompt-count">${generationPrompt.length}</b> / 5000</span></div><button type="button" class="btn btn-quiet prompt-reset-button" data-action="reset-generation-prompt"><i data-lucide="rotate-ccw"></i>恢复默认提示词</button></div>${renderCompletePromptPreview(mode, generationPrompt)}` : ''}
                 <div class="form-field full"><label>投放渠道</label>${renderChannelSelector(channels)}<small class="field-help">生成完成后按渠道规格派生交付包。</small></div>
-                <div class="form-field"><label for="task-ratio">画布比例</label><select id="task-ratio">${['1:1', '3:4', '4:3', '16:9'].map(ratio => `<option ${ratio === mode.ratio ? 'selected' : ''}>${ratio}</option>`).join('')}</select></div>
-                <div class="form-field"><label for="task-dimensions">像素尺寸</label><select id="task-dimensions">${Object.entries(ratioDefaults).map(([ratio, dimensions]) => `<option ${ratio === mode.ratio ? 'selected' : ''}>${dimensions}</option>`).join('')}</select></div>
-                <div class="form-field"><label for="task-format">文件格式</label><select id="task-format"><option>JPG</option><option>PNG</option><option>WEBP</option></select></div>
+                <div class="form-field"><label for="task-ratio">画布比例 <small>Kie 参数 aspect_ratio</small></label><select id="task-ratio">${(mode.id === 'white' ? ['1:1', '4:5'] : mode.id === 'tryon' ? ['3:4', '4:5', '2:3'] : mode.id === 'product-detail' ? ['3:4', '4:5', 'auto'] : mode.apiModel ? KIE_ASPECT_RATIOS : ['1:1', '3:4', '4:3', '16:9']).map(ratio => `<option value="${ratio}" ${ratio === (currentTask?.ratio || mode.ratio) ? 'selected' : ''}>${ratio === 'auto' ? 'auto · 跟随参考图' : ratio}</option>`).join('')}</select></div>
+                ${mode.apiModel ? `<div class="form-field"><label for="task-resolution">输出分辨率 <small>Kie 参数 resolution</small></label><select id="task-resolution">${kieResolutionOptions(kieModelId, kieResolution)}</select><small class="field-help">4K 仅使用 Nano Banana Pro 原生输出，不执行二次放大；返回图片不足 4K 时任务将直接标记异常。</small></div>` : `<div class="form-field"><label for="task-dimensions">像素尺寸</label><select id="task-dimensions">${Object.entries(ratioDefaults).map(([ratio, dimensions]) => `<option ${ratio === mode.ratio ? 'selected' : ''}>${dimensions}</option>`).join('')}</select></div>`}
+                ${mode.id === 'white' ? `<div class="form-field full"><label for="task-four-k-strategy">4K 生成策略 <small>仅输出 4K 时生效</small></label><select id="task-four-k-strategy" ${kieResolution === '4K' ? '' : 'disabled'}>${FOUR_K_STRATEGIES.map(item => `<option value="${item.id}" ${item.id === fourKStrategy ? 'selected' : ''}>${item.label}</option>`).join('')}</select><small id="four-k-strategy-help" class="field-help">${escapeHtml(FOUR_K_STRATEGIES.find(item => item.id === fourKStrategy)?.note || FOUR_K_STRATEGIES[0].note)}</small></div>` : ''}
+                <div class="form-field"><label for="task-format">文件格式 <small>${kieModelId === 'gpt-image-2-image-to-image' ? 'GPT Image 2 固定输出' : 'Kie 参数 output_format'}</small></label><select id="task-format" ${kieModelId === 'gpt-image-2-image-to-image' ? 'disabled' : ''}><option ${kieModelId === 'gpt-image-2-image-to-image' || currentTask?.format === 'PNG' ? 'selected' : ''}>PNG</option>${kieModelId === 'gpt-image-2-image-to-image' ? '' : `<option ${currentTask?.format === 'JPG' ? 'selected' : ''}>JPG</option>`}</select></div>
                 <div class="form-field"><label for="task-priority">优先级</label><select id="task-priority"><option>普通</option><option>高优先级</option><option>活动加急</option></select></div>
-                <div class="form-field"><label for="task-composition">构图</label><select id="task-composition">${mode.composition.map(item => `<option>${item}</option>`).join('')}</select></div>
+                ${['white', 'tryon'].includes(mode.id) ? `<div class="form-field"><label>构图</label><div class="spec-readonly"><i data-lucide="lock-keyhole"></i><span>${mode.id === 'white' ? '由商品视图套组锁定' : '由拍摄镜头套组锁定'}</span></div></div>` : `<div class="form-field"><label for="task-composition">构图</label><select id="task-composition">${mode.composition.map(item => `<option>${item}</option>`).join('')}</select></div>`}
                 ${modeAssets.required ? '' : `<div id="template-bound-assets" class="template-bound-assets full">${renderTemplateAssetFields(selectedTemplate?.title)}</div>`}
-                <div class="form-field"><label for="task-subject-scale">主体占比</label><select id="task-subject-scale"><option>78%</option><option>72%</option><option>84%</option></select></div>
-                <div class="form-field"><label for="task-safety-zone">文案安全区</label><select id="task-safety-zone"><option>顶部 16%</option><option>左侧 24%</option><option>右侧 24%</option><option>不预留</option></select></div>
-                <div class="form-field"><label for="task-model">生成模型</label><select id="task-model"><option>Doubao Seedream 5.0 Lite</option></select></div>
+                ${mode.id === 'white' ? `<div class="form-field"><label for="task-white-subject-scale">商品占画布高度</label><select id="task-white-subject-scale">${WHITE_SUBJECT_SCALE_OPTIONS.map(item => `<option value="${item.id}" ${item.id === whiteScale.id ? 'selected' : ''}>${item.label}</option>`).join('')}</select></div>` : mode.id === 'tryon' ? `<div class="form-field"><label>人物景别</label><div class="spec-readonly"><i data-lucide="scan"></i><span>全身 72–80% / 半身至大腿中部</span></div></div>` : `<div class="form-field"><label for="task-subject-scale">主体占比</label><select id="task-subject-scale"><option>78%</option><option>72%</option><option>84%</option></select></div>`}
+                ${['white', 'tryon'].includes(mode.id) ? `<div class="form-field"><label>安全留白</label><div class="spec-readonly"><i data-lucide="shield-check"></i><span>按视觉规范自动锁定</span></div></div>` : `<div class="form-field"><label for="task-safety-zone">文案安全区</label><select id="task-safety-zone"><option>顶部 16%</option><option>左侧 24%</option><option>右侧 24%</option><option>不预留</option></select></div>`}
+                <div class="form-field"><label for="task-model">生成模型 <small>Kie 参数 model</small></label><select id="task-model" ${mode.id === 'tryon' ? 'disabled' : ''}>${mode.apiModel ? KIE_MODEL_OPTIONS.map(item => `<option value="${item.id}" ${item.id === kieModelId ? 'selected' : ''}>${item.label} · ${item.note}</option>`).join('') : '<option>Doubao Seedream 5.0 Lite</option>'}</select>${mode.id === 'tryon' ? '<small class="field-help">模特与人脸任务强制使用方案 E，服务端也会再次锁定 GPT Image 2。</small>' : ''}</div>
                 <div class="form-field"><label for="task-workflow">自动工作流</label><select id="task-workflow">${workflows.map(workflow => `<option ${workflow === mode.workflow ? 'selected' : ''}>${workflow}</option>`).join('')}</select></div>
                 <div class="form-field full consistency-field"><label for="task-consistency">商品一致性阈值 <strong id="consistency-value">95%</strong></label><input id="task-consistency" type="range" min="80" max="100" value="95" /></div>
               </div>
@@ -1193,6 +2570,8 @@ function updateCreateSummary(productsChanged = false, templateChanged = false) {
   if (productsChanged) {
     const sourceField = document.getElementById('task-source-field');
     if (sourceField) sourceField.innerHTML = `<label>商品源图 <small>可选</small></label>${renderSourcePicker()}`;
+    const whiteReferencePicker = document.getElementById('tryon-white-reference-picker');
+    if (whiteReferencePicker && mode?.id === 'tryon') whiteReferencePicker.outerHTML = renderTryonWhiteReferencePicker();
   }
   const setValue = (id, value) => { const element = document.getElementById(id); if (element) element.value = value; };
   const setText = (id, value) => { const element = document.getElementById(id); if (element) element.textContent = value; };
@@ -1209,13 +2588,25 @@ function updateCreateSummary(productsChanged = false, templateChanged = false) {
   setValue('task-category', [...new Set(products.map(item => item.category.replace('儿童', '')))].join('、'));
   setValue('task-season', [...new Set(products.map(item => item.season))].join('、'));
   if (productsChanged) setValue('task-name', products.length > 1 ? `${products.length} 件单品 · ${mode?.title || '视觉素材'}` : product ? `${product.name} · ${product.color}${mode?.title || '视觉素材'}` : `${mode?.title || '视觉素材'}任务`);
-  const candidatesPerProduct = 3;
+  const candidatesPerProduct = mode?.id === 'white'
+    ? selectedWhiteViewSet().views.length
+    : mode?.id === 'tryon'
+      ? selectedTryonShotSet().shots.length
+      : mode?.id === 'detail'
+        ? 1
+        : mode?.id === 'product-detail'
+          ? selectedProductDetailModules().length
+        : 3;
   const productMultiplier = Math.max(1, products.length);
   const candidates = candidatesPerProduct * productMultiplier;
   const ratio = document.getElementById('task-ratio')?.value || '1:1';
   const ratioDefaults = { '1:1': '2000 × 2000 px', '3:4': '1500 × 2000 px', '4:3': '2000 × 1500 px', '16:9': '1920 × 1080 px' };
-  if (document.activeElement?.id === 'task-ratio') setValue('task-dimensions', ratioDefaults[ratio] || '2000 × 2000 px');
-  const dimensions = document.getElementById('task-dimensions')?.value || ratioDefaults[ratio] || '2000 × 2000 px';
+  const kieModelId = document.getElementById('task-model')?.value || selectedKieModelForMode(mode);
+  const resolution = document.getElementById('task-resolution')?.value || state.kieResolution || (kieModelId === 'nano-banana-pro' ? '2K' : 'default');
+  const fourKStrategy = document.getElementById('task-four-k-strategy')?.value || state.fourKStrategy || 'clean-two-pass';
+  const usesCleanFourK = mode?.id === 'white' && resolution === '4K' && fourKStrategy === 'clean-two-pass';
+  if (!mode?.apiModel && document.activeElement?.id === 'task-ratio') setValue('task-dimensions', ratioDefaults[ratio] || '2000 × 2000 px');
+  const dimensions = mode?.apiModel ? kieOutputSpec(kieModelId, resolution) : (document.getElementById('task-dimensions')?.value || ratioDefaults[ratio] || '2000 × 2000 px');
   const configuredTemplate = document.getElementById('task-template')?.value || '';
   const template = configuredTemplate || mode?.template || '标准模板';
   if (templateChanged) refreshTemplateBoundFields();
@@ -1223,10 +2614,31 @@ function updateCreateSummary(productsChanged = false, templateChanged = false) {
   const targetChannels = selectedTargetChannels('task', configuredChannels());
   const workflow = document.getElementById('task-workflow')?.value || mode?.workflow || '全渠道主图变体';
   const consistency = document.getElementById('task-consistency')?.value || 95;
-  const hasProductSource = products.length > 0 || Boolean(state.originalImages?.length);
+  const tryonWhiteReference = mode?.id === 'tryon' ? selectedTryonWhiteReference() : null;
+  const sceneTryonSource = mode?.id === 'scene' ? selectedSceneTryonSource() : null;
+  const sceneBackground = mode?.id === 'scene' ? selectedSceneBackground() : null;
+  const detailReferencesReady = mode?.id === 'detail'
+    && Boolean(detailReferenceValue('garment').image)
+    && Boolean(detailReferenceValue('material').image)
+    && Boolean(detailReferenceValue('template').image);
+  const productDetailUploadCounts = Object.fromEntries(PRODUCT_DETAIL_UPLOAD_GROUPS.map(group => [group.id, productDetailAssetValue(group.id).images.length]));
+  const productDetailModules = mode?.id === 'product-detail' ? selectedProductDetailModules() : [];
+  const productDetailReferencesReady = mode?.id === 'product-detail'
+    && productDetailUploadCounts.look > 0
+    && productDetailUploadCounts.detail > 0
+    && productDetailUploadCounts.data > 0
+    && productDetailModules.length > 0;
+  const productDetailProductReady = products.length > 0 || Boolean(state.originalImages?.length);
+  const isProductDetailDemo = mode?.id === 'product-detail' && state.productDetailDemoLoaded;
+  const hasProductSource = mode?.id === 'detail'
+    ? detailReferencesReady
+    : mode?.id === 'product-detail'
+      ? productDetailProductReady && productDetailReferencesReady
+    : products.length > 0 || Boolean(state.originalImages?.length) || Boolean(tryonWhiteReference) || Boolean(sceneTryonSource);
   const hasTemplate = compatibleTemplates.length > 0 && Boolean(configuredTemplate);
   const hasChannels = targetChannels.length > 0;
-  const readyChecks = [hasProductSource, hasTemplate, hasChannels, modeAssets.ready];
+  const apiReady = isProductDetailDemo || !mode?.apiModel || (kieApiHealth.checked && kieApiHealth.configured);
+  const readyChecks = [hasProductSource, hasTemplate, hasChannels, modeAssets.ready, apiReady];
   const isReady = readyChecks.every(Boolean);
   const updateCheck = (id, ready, readyLabel, pendingLabel) => {
     const row = document.getElementById(id);
@@ -1238,27 +2650,44 @@ function updateCreateSummary(productsChanged = false, templateChanged = false) {
     if (icon) icon.setAttribute('data-lucide', ready ? 'circle-check' : 'circle-alert');
     if (value) value.textContent = ready ? readyLabel : pendingLabel;
   };
-  setText('estimate-original', state.originalImages?.length ? `${state.originalImages.length} 张` : '未上传');
-  setText('estimate-product', products.length ? `${products.length} 件 · ${[...new Set(products.map(item => item.category.replace('儿童', '')))].join(' / ')}` : '未指定');
+  setText('estimate-original', detailReferencesReady
+    ? '三类参考图已齐'
+    : mode?.id === 'detail'
+      ? '待上传 3 张'
+      : mode?.id === 'product-detail'
+        ? `${Number(state.originalImages?.length || 0) + Object.values(productDetailUploadCounts).reduce((sum, count) => sum + count, 0)} 张资料`
+        : tryonWhiteReference ? '已选白底三视图' : sceneTryonSource ? '已选上身图结果' : state.originalImages?.length ? `${state.originalImages.length} 张` : '未上传');
+  setText('estimate-product', products.length ? `${products.length} 件 · ${[...new Set(products.map(item => item.category.replace('儿童', '')))].join(' / ')}` : tryonWhiteReference ? (tryonWhiteReference.sku || '白底结果') : sceneTryonSource ? (sceneTryonSource.sku || '上身图结果') : '未指定');
   setText('estimate-spec', `${ratio} · ${dimensions.replace(' px', '')}`);
-  setText('estimate-time', `约 ${Math.max(3, Math.ceil(candidates * .8))} 分钟`);
+  setText('estimate-time', mode?.apiModel ? `约 ${Math.max(2, candidates * (usesCleanFourK ? 4 : 2))} 分钟` : `约 ${Math.max(3, Math.ceil(candidates * .8))} 分钟`);
   setText('estimate-output', `${candidates} 张候选 · ${Math.max(1, targetChannels.length)} 个交付包`);
   setText('estimate-assets', modeAssets.summary);
-  setText('estimate-cost', `${candidates * 4} 点`);
-  setText('snapshot-product', products.length ? products.map(item => `${item.name} · ${item.sku}`).join('、') : '未关联单品');
-  setText('snapshot-route', `${template} · ${targetChannels.length} 个渠道`);
+  const callsPerProduct = ['white', 'tryon', 'product-detail'].includes(mode?.id) ? candidatesPerProduct : 1;
+  const apiCallCount = productMultiplier * callsPerProduct * (usesCleanFourK ? 2 : 1);
+  setText('estimate-cost', mode?.apiModel ? `${apiCallCount} 次 ${kieModelOption(kieModelId).label} 调用${usesCleanFourK ? ' · 2K 底稿 + 原生 4K' : resolution === '4K' ? ' · 直接 4K' : ''}` : `${candidates * 4} 点`);
+  setText('snapshot-product', products.length ? products.map(item => `${item.name} · ${item.sku}`).join('、') : tryonWhiteReference ? `${tryonWhiteReference.name} · 白底三视图` : sceneTryonSource ? `${sceneTryonSource.name} · 上身图结果` : '未关联单品');
+  setText('snapshot-route', `${template}${sceneBackground ? ` · ${sceneBackground.name}` : ''} · ${targetChannels.length} 个渠道`);
   setText('snapshot-policy', `${workflow} · 生成渠道交付包 · 交付确认后归档`);
   setText('consistency-value', `${consistency}%`);
-  updateCheck('preflight-source', hasProductSource, products.length ? '已关联' : '已上传', '待补充');
+  updateCheck('preflight-source', hasProductSource,
+    detailReferencesReady
+      ? '三类参考已齐'
+      : productDetailReferencesReady && productDetailProductReady
+        ? `${productDetailModules.length} 个模块资料已齐`
+        : tryonWhiteReference ? '已选三视图' : sceneTryonSource ? '已选上身图' : products.length ? '已关联' : '已上传',
+    mode?.id === 'detail' ? '缺少三类参考图' : mode?.id === 'product-detail' ? '缺商品/模特/细节/数据资料' : '待补充');
   updateCheck('preflight-template', hasTemplate, '已匹配', '无可用模板');
   updateCheck('preflight-channel', hasChannels, '可交付', '请选择渠道');
   updateCheck('preflight-brand', modeAssets.ready, modeAssets.required ? `已绑定 · ${consistency}%` : `一致性 ${consistency}%`, modeAssets.required ? '缺少资产' : '待加载');
-  setText('preflight-status', isReady ? '可创建' : '需补充');
-  setText('preflight-note', isReady ? '提交后将自动生成候选图，并进入机审和人工选图环节。' : '补齐标记项后再提交，可降低生成返工与渠道退回风险。');
+  setText('preflight-status', isReady ? '可创建' : (mode?.apiModel && !apiReady ? '接口未就绪' : '需补充'));
+  setText('preflight-note', isReady ? '提交后将在当前页面实时展示生成进度和结果。' : (mode?.apiModel && !apiReady ? (kieApiHealth.checked ? '请先在服务端配置 KIE_API_KEY。' : '正在检查 Kie.ai 接口状态。') : '补齐标记项后再提交，可降低生成返工与渠道退回风险。'));
   const submitLabel = document.getElementById('create-submit-label');
-  if (submitLabel) submitLabel.textContent = isReady ? `开始生成 ${candidates} 张候选` : '请先完成必填项';
+  if (submitLabel) submitLabel.textContent = isReady
+    ? (isProductDetailDemo ? `创建 ${candidates} 张模拟演示结果` : mode?.apiModel ? `调用 ${kieModelOption(kieModelId).label} 生成 ${candidates} 张` : `开始生成 ${candidates} 张候选`)
+    : (mode?.apiModel && !apiReady ? (kieApiHealth.checked ? 'Kie.ai 接口未配置' : '正在检查 Kie.ai 接口') : '请先完成必填项');
   const submitButton = document.querySelector('[data-action="submit-page-task"]');
   if (submitButton) submitButton.disabled = !isReady;
+  updateCompletePromptPreview();
   if (window.lucide) window.lucide.createIcons();
 }
 
@@ -1277,13 +2706,13 @@ function renderSourcePicker(compact = false) {
 function renderOriginalUpload(prefix = 'task') {
   const images = Array.isArray(state.originalImages) ? state.originalImages : [];
   const names = Array.isArray(state.originalImageNames) ? state.originalImageNames : [];
+  const views = images.map((_, index) => state.originalImageViews?.[index] || inferProductReferenceView(names[index], index));
   const inputId = `${prefix}-original-images`;
+  const isWhiteTask = prefix === 'task' && activeCreateMode()?.id === 'white';
+  const hasBackReference = views.includes('back');
   return `<div class="original-upload" data-original-upload-field="${prefix}">
     <input id="${inputId}" class="original-upload-input" type="file" accept="image/jpeg,image/png,image/webp" multiple data-original-upload="${prefix}" />
-    <label class="original-upload-label ${images.length ? 'has-images' : ''}" for="${inputId}">
-      ${images.length ? `<span class="original-preview-grid">${images.slice(0, 4).map((image, index) => `<img src="${image}" alt="上传原图 ${index + 1}" />`).join('')}${images.length > 4 ? `<em>+${images.length - 4}</em>` : ''}</span><span class="original-upload-copy"><strong>已上传 ${images.length} 张原图</strong><small>${escapeHtml(names.join('、'))}</small></span><i data-lucide="circle-check"></i>` : `<span class="original-upload-icon"><i data-lucide="image-up"></i></span><span class="original-upload-copy"><strong>上传原图</strong><small>JPG、PNG、WEBP，单张不超过 8 MB</small></span><i data-lucide="chevron-right"></i>`}
-    </label>
-    ${images.length ? `<button type="button" class="original-upload-clear" data-action="clear-original-images" data-prefix="${prefix}">清空</button>` : ''}
+    ${images.length ? `<div class="original-upload-filled"><span class="original-preview-grid">${images.slice(0, 2).map((image, index) => `<img src="${image}" alt="上传原图 ${index + 1}" />`).join('')}${images.length > 2 ? `<em>+${images.length - 2}</em>` : ''}</span><span class="original-upload-copy"><strong>已上传 ${images.length} / ${MAX_ORIGINAL_IMAGES} 张</strong><small>请确认每张图片的真实视角，背面图会优先使用“背面参考”。</small></span><div class="original-upload-actions">${images.length < MAX_ORIGINAL_IMAGES ? `<label class="original-upload-add" for="${inputId}"><i data-lucide="plus"></i>继续添加</label>` : ''}<button type="button" class="original-upload-clear" data-action="clear-original-images" data-prefix="${prefix}">清空</button></div></div><div class="original-reference-view-grid">${images.map((image, index) => `<label><img src="${image}" alt="${escapeHtml(names[index] || `上传原图 ${index + 1}`)}" /><span><strong>${escapeHtml(names[index] || `上传原图 ${index + 1}`)}</strong><select data-original-image-view-index="${index}" aria-label="设置${escapeHtml(names[index] || `上传原图 ${index + 1}`)}的参考视角">${PRODUCT_REFERENCE_VIEW_OPTIONS.map(option => `<option value="${option.id}" ${option.id === views[index] ? 'selected' : ''}>${option.label}</option>`).join('')}</select></span></label>`).join('')}</div>${isWhiteTask ? `<div class="white-back-reference-status ${hasBackReference ? 'is-ready' : 'is-warning'}"><i data-lucide="${hasBackReference ? 'circle-check' : 'triangle-alert'}"></i><span><strong>${hasBackReference ? '已提供明确背面参考' : '未提供背面参考，背面只能保守推断'}</strong><small>${hasBackReference ? '生成背面时会把该图排在参考图第一位，并锁定真实后背结构。' : '若背部绗线、帽子连接、Logo 或结构与正面不同，请补充并标记一张背面参考图。'}</small></span></div>` : ''}` : `<label class="original-upload-label" for="${inputId}"><span class="original-upload-icon"><i data-lucide="image-up"></i></span><span class="original-upload-copy"><strong>上传原图</strong><small>可一次选择多张，最多 ${MAX_ORIGINAL_IMAGES} 张。白底三视图建议至少上传并标注正面、侧面和背面参考。</small></span><i data-lucide="chevron-right"></i></label>${isWhiteTask ? '<div class="white-back-reference-status is-warning"><i data-lucide="triangle-alert"></i><span><strong>单品库当前只有正面源图</strong><small>背面结构将由模型推断；需要准确背面时，请补充真实背面参考。</small></span></div>' : ''}`}
   </div>`;
 }
 
@@ -1480,7 +2909,9 @@ function assetCard(item) {
 
 function assetSnapshotHtml(asset) {
   const snapshot = asset.fieldSnapshot || {};
-  const fields = [['图片类型', snapshot.type || asset.type], ['模板', snapshot.template || asset.template], ['本次渠道包', asset.channel], ['任务渠道', (snapshot.targetChannels || [snapshot.channel || asset.channel]).join('、')], ['商品源图', (snapshot.sourceIds || asset.sourceIds || []).join(', ') || '未记录'], ['数字模特', snapshot.digitalModelName || '未使用'], ['姿势资产', snapshot.poseName || '未使用'], ['场景资产', snapshot.sceneAssetName || snapshot.scene || '未使用'], ['画布规格', `${snapshot.ratio || asset.ratio} · ${snapshot.dimensions || asset.dimensions}`], ['构图', snapshot.composition || '正面居中'], ['工作流', snapshot.workflow || '全渠道主图变体'], ['交付策略', snapshot.reviewPolicy || '生成完成后直接进入交付确认'], ['风险等级', snapshot.riskLevel || '低风险']];
+  const fields = [['图片类型', snapshot.type || asset.type], ['模板', snapshot.template || asset.template], ['本次渠道包', asset.channel], ['任务渠道', (snapshot.targetChannels || [snapshot.channel || asset.channel]).join('、')], ['商品源图', (snapshot.sourceIds || asset.sourceIds || []).join(', ') || '未记录'], ['数字模特', snapshot.digitalModelName || '未使用'], ['指定穿搭', snapshot.stylingReferenceName || '未使用'], ['姿势资产', snapshot.poseName || '未使用'], ['场景资产', snapshot.sceneAssetName || snapshot.scene || '未使用'], ['画布规格', `${snapshot.ratio || asset.ratio} · ${snapshot.dimensions || asset.dimensions}`], ['构图', snapshot.composition || '正面居中'], ['工作流', snapshot.workflow || '全渠道主图变体'], ['交付策略', snapshot.reviewPolicy || '生成完成后直接进入交付确认'], ['风险等级', snapshot.riskLevel || '低风险']];
+  const sellingPoints = Array.isArray(snapshot.sellingPoints) ? snapshot.sellingPoints.filter(Boolean) : [];
+  if (sellingPoints.length) fields.splice(10, 0, ['自定义卖点', sellingPoints.join(' / ')]);
   return fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>`).join('');
 }
 
@@ -1655,6 +3086,7 @@ function render() {
   refreshIcons();
   if (state.view === 'create') updateCreateSummary();
   applyRolePermissions();
+  if (state.view === 'create') syncGeneratedResultDimensions(root);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -1720,27 +3152,94 @@ function openCreateModal() {
 function createTaskFromForm(isQuick) {
   const prefix = isQuick ? 'quick' : 'task';
   const createMode = isQuick ? null : activeCreateMode();
+  const isDetailWorkflow = !isQuick && createMode?.id === 'detail';
+  const isProductDetailPage = !isQuick && createMode?.id === 'product-detail';
+  const isProductDetailDemoTask = isProductDetailPage && state.productDetailDemoLoaded;
+  const detailGarment = isDetailWorkflow ? detailReferenceValue('garment') : { image: '', name: '' };
+  const detailMaterial = isDetailWorkflow ? detailReferenceValue('material') : { image: '', name: '' };
+  const detailTemplate = isDetailWorkflow ? detailReferenceValue('template') : { image: '', name: '' };
+  const productDetailAssets = Object.fromEntries(PRODUCT_DETAIL_UPLOAD_GROUPS.map(group => [group.id, productDetailAssetValue(group.id)]));
+  const productDetailModules = isProductDetailPage ? selectedProductDetailModules() : [];
+  const productDetailCopy = isProductDetailPage ? productDetailFacts() : { sellingPoints: '', facts: '', sizeNotes: '' };
   const name = document.getElementById(`${prefix}-name`)?.value.trim();
   if (!name) {
     showToast('请先填写任务名称', 'info');
     return null;
   }
-  const productIds = selectedProductIdsFromForm(prefix);
-  const products = productIds.map(id => productCatalog.find(item => item.id === id)).filter(Boolean);
+  let productIds = selectedProductIdsFromForm(prefix);
+  let products = productIds.map(id => productCatalog.find(item => item.id === id)).filter(Boolean);
+  if ((isDetailWorkflow || isProductDetailPage) && products.length > 1) {
+    showToast(isProductDetailPage ? '一个产品详情页只对应一个 SKU，单品库最多关联 1 件' : '一张服装模特图只对应一件衣服，单品库最多关联 1 件', 'copy-x');
+    return null;
+  }
+  if (isDetailWorkflow) {
+    const missingReferences = [
+      ['服装模特图', detailGarment.image],
+      ['布料材质图', detailMaterial.image],
+      ['细节模板图', detailTemplate.image]
+    ].filter(([, image]) => !image).map(([label]) => label);
+    if (missingReferences.length) {
+      showToast(`请先上传${missingReferences.join('、')}`, 'image-off');
+      return null;
+    }
+  }
+  if (isProductDetailPage) {
+    const missingGroups = PRODUCT_DETAIL_UPLOAD_GROUPS
+      .filter(group => group.badge === '必填' && !productDetailAssets[group.id]?.images?.length)
+      .map(group => group.label);
+    if (missingGroups.length) {
+      showToast(`请先上传${missingGroups.join('、')}`, 'image-off');
+      return null;
+    }
+    if (!productDetailModules.length) {
+      showToast('请至少选择一个详情页模块', 'panels-top-left');
+      return null;
+    }
+  }
+  const tryonWhiteReferenceCandidate = !isQuick && activeCreateMode()?.id === 'tryon' ? selectedTryonWhiteReference() : null;
+  const sceneTryonSourceCandidate = !isQuick && activeCreateMode()?.id === 'scene' ? selectedSceneTryonSource() : null;
+  if (tryonWhiteReferenceCandidate && products.length > 1) {
+    showToast('白底三视图一次只对应一件衣服，请保留一个单品或清空单品选择', 'copy-x');
+    return null;
+  }
+  const linkedWhiteProduct = tryonWhiteReferenceCandidate
+    ? productCatalog.find(item => item.id === tryonWhiteReferenceCandidate.productId || item.sku === tryonWhiteReferenceCandidate.sku)
+    : null;
+  if (tryonWhiteReferenceCandidate && linkedWhiteProduct && (!products.length || products[0].id !== linkedWhiteProduct.id)) {
+    productIds = [linkedWhiteProduct.id];
+    products = [linkedWhiteProduct];
+  }
+  if (sceneTryonSourceCandidate && products.length > 1) {
+    showToast('一个上身图结果只对应一件衣服，请保留一个单品或清空单品选择', 'copy-x');
+    return null;
+  }
+  const linkedSceneProduct = sceneTryonSourceCandidate
+    ? productCatalog.find(item => item.id === sceneTryonSourceCandidate.productId || item.sku === sceneTryonSourceCandidate.sku)
+    : null;
+  if (sceneTryonSourceCandidate && linkedSceneProduct && (!products.length || products[0].id !== linkedSceneProduct.id)) {
+    productIds = [linkedSceneProduct.id];
+    products = [linkedSceneProduct];
+  }
   const product = products[0] || null;
-  const missingProductImages = products.filter(item => !item.image);
+  const missingProductImages = tryonWhiteReferenceCandidate || sceneTryonSourceCandidate || isDetailWorkflow ? [] : products.filter(item => !item.image);
   if (missingProductImages.length) {
     showToast(`${missingProductImages.length} 个单品缺少真实源图，请先在单品库补图`, 'image-off');
     return null;
   }
   const originalImages = Array.isArray(state.originalImages) ? [...state.originalImages] : [];
   const originalImageNames = Array.isArray(state.originalImageNames) ? [...state.originalImageNames] : [];
-  if (!products.length && !originalImages.length) {
-    showToast('请关联至少一个单品，或上传一张原图后再开始生成', 'image-off');
+  const originalImageViews = originalImages.map((_, index) => state.originalImageViews?.[index] || inferProductReferenceView(originalImageNames[index], index));
+  const hasBackReference = originalImageViews.includes('back');
+  if (!products.length && !originalImages.length && !tryonWhiteReferenceCandidate && !sceneTryonSourceCandidate && !detailGarment.image) {
+    showToast('请选择上一步生成结果、关联一个单品，或上传一张原图后再开始生成', 'image-off');
     return null;
   }
-  const uploadedSourceIds = originalImages.map((_, index) => `upload-${Date.now()}-${index + 1}`);
-  const sourceIds = [...products.flatMap(productSourceIds), ...uploadedSourceIds];
+  const uploadedSourceIds = [
+    ...originalImages.map((_, index) => `upload-${Date.now()}-${index + 1}`),
+    ...(isDetailWorkflow ? ['detail-upload:garment', 'detail-upload:material', 'detail-upload:template'] : []),
+    ...(isProductDetailPage ? PRODUCT_DETAIL_UPLOAD_GROUPS.flatMap(group => productDetailAssets[group.id].images.map((_, index) => `product-detail:${group.id}:${index + 1}`)) : [])
+  ];
+  let sourceIds = [...products.flatMap(productSourceIds), ...uploadedSourceIds];
   const rawType = document.getElementById(`${prefix}-type`)?.value || '标准白底图';
   const templateName = document.getElementById(`${prefix}-template`)?.value || '';
   if (!templateName) {
@@ -1748,39 +3247,127 @@ function createTaskFromForm(isQuick) {
     return null;
   }
   const type = normalizedImageType(rawType);
+  if (isQuick && type === '详情图') {
+    showToast('服装细节图需要分别上传三类参考图，请进入完整创建页', 'workflow');
+    return null;
+  }
+  const isKieLiveTask = KIE_LIVE_TYPES.has(type) && !isProductDetailDemoTask;
+  if (isKieLiveTask && (!kieApiHealth.checked || !kieApiHealth.configured)) {
+    showToast(!kieApiHealth.checked ? '正在检查 Kie.ai 接口，请稍后再试' : (kieApiHealth.message || 'Kie.ai 接口未配置，请先配置 KIE_API_KEY'), 'key-round');
+    return null;
+  }
+  const sellingPointText = type === '详情图' ? (document.getElementById(`${prefix}-detail-selling-points`)?.value || '').trim() : '';
+  const sellingPoints = sellingPointText.split(/\r?\n/).map(point => point.trim()).filter(Boolean);
+  if (sellingPoints.length > 3 || sellingPoints.some(point => point.length > 28)) {
+    showToast('详情图卖点最多 3 条，每条不超过 28 个字', 'type');
+    return null;
+  }
   if (!templatesForImageType(rawType).some(template => template.title === templateName)) {
     showToast(`模板“${templateName}”未绑定到${type}，请重新选择后台已配置的模板`, 'shield-alert');
     return null;
   }
   const modelOptions = templateAssetItems('model', templateName);
   const poseOptions = templateAssetItems('pose', templateName);
-  const sceneOptions = templateAssetItems('scene', templateName);
+  const sceneOptions = type === '场景图'
+    ? sceneItems.filter(item => item.status === '已启用')
+    : templateAssetItems('scene', templateName);
   const digitalModel = modelOptions.length ? selectedShootingAsset(modelOptions, document.getElementById(`${prefix}-digital-model`)?.value || state.createDigitalModelId) : null;
   const pose = poseOptions.length ? selectedShootingAsset(poseOptions, document.getElementById(`${prefix}-pose`)?.value || state.createPoseId) : null;
-  const sceneAsset = sceneOptions.length ? selectedShootingAsset(sceneOptions, document.getElementById(`${prefix}-scene-asset`)?.value || state.createSceneId) : null;
+  const sceneAsset = type === '场景图'
+    ? selectedSceneBackground()
+    : sceneOptions.length ? selectedShootingAsset(sceneOptions, document.getElementById(`${prefix}-scene-asset`)?.value || state.createSceneId) : null;
   const requiredAssets = {
     '欧美童模上身 01': [['欧美童模', digitalModel], ['姿势资产', pose]],
-    '雪地场景主图 01': [['欧美童模', digitalModel], ['姿势资产', pose], ['场景资产', sceneAsset]]
+    '雪地场景主图 01': sceneTryonSourceCandidate
+      ? [['背景预设', sceneAsset]]
+      : [['欧美童模', digitalModel], ['姿势资产', pose], ['背景预设', sceneAsset]]
   }[templateName] || [];
   const missingAssets = requiredAssets.filter(([, asset]) => !asset).map(([label]) => label);
   if (missingAssets.length) {
     showToast(`当前模板缺少已启用的${missingAssets.join('、')}，请先完成资产绑定`, 'shield-alert');
     return null;
   }
-  if (requiredAssets.length && !digitalModel?.style?.includes('欧美')) {
+  if (requiredAssets.some(([label]) => label === '欧美童模') && !digitalModel?.style?.includes('欧美')) {
     showToast('当前模板只允许使用欧美童模，请重新选择数字模特', 'shield-alert');
     return null;
   }
-  const candidatesPerProduct = 3;
+  const tryonShotSetSelection = type === '模特图' ? selectedTryonShotSet() : null;
+  const whiteViewSetSelection = type === '白底图' ? (isQuick ? whiteViewSet('standard-3') : selectedWhiteViewSet()) : null;
+  const candidatesPerProduct = type === '白底图' && isKieLiveTask
+    ? whiteViewSetSelection.views.length
+    : type === '模特图' && isKieLiveTask
+      ? tryonShotSetSelection.shots.length
+      : type === '详情图' && isKieLiveTask
+        ? 1
+      : type === '产品详情页'
+        ? productDetailModules.length
+        : 3;
   const candidateCount = candidatesPerProduct * Math.max(1, products.length);
-  const ratio = document.getElementById(`${prefix}-ratio`)?.value || '1:1';
-  const dimensions = document.getElementById(`${prefix}-dimensions`)?.value || '2000 × 2000 px';
-  const referenceImage = originalImages[0] || product?.image || images.lime;
+  const ratio = document.getElementById(`${prefix}-ratio`)?.value || createMode?.ratio || '1:1';
+  const requestedKieModelId = document.getElementById(`${prefix}-model`)?.value || selectedKieModelForMode(createMode);
+  const kieModelId = isKieLiveTask && KIE_MODEL_OPTIONS.some(item => item.id === requestedKieModelId)
+    ? requestedKieModelId
+    : isKieLiveTask ? defaultKieModelForMode(createMode?.id) : '';
+  const resolution = isKieLiveTask
+    ? (document.getElementById(`${prefix}-resolution`)?.value || (kieModelId === 'nano-banana-pro' ? state.kieResolution || '2K' : 'default'))
+    : '';
+  const fourKStrategy = type === '白底图' && resolution === '4K'
+    ? (document.getElementById(`${prefix}-four-k-strategy`)?.value || state.fourKStrategy || 'clean-two-pass')
+    : 'direct';
+  const tryonPresentation = type === '模特图' ? selectedTryonPresentation() : null;
+  const detailFocus = type === '详情图' ? selectedDetailFocus() : null;
+  const tryonWhiteReference = type === '模特图' ? tryonWhiteReferenceCandidate : null;
+  if (tryonWhiteReference && products.length !== 1) {
+    if (products.length > 1) {
+      showToast('白底三视图一次只对应一件衣服，请保留一个单品', 'copy-x');
+      return null;
+    }
+  }
+  if (tryonWhiteReference) sourceIds = [...new Set([...sourceIds, `white-reference:${tryonWhiteReference.id}`])];
+  if (sceneTryonSourceCandidate) sourceIds = [...new Set([...sourceIds, `tryon-result:${sceneTryonSourceCandidate.id}`])];
+  const dimensions = isProductDetailDemoTask
+    ? '1536 × 2048 px · 模拟'
+    : isKieLiveTask
+      ? kieOutputSpec(kieModelId, resolution)
+      : (document.getElementById(`${prefix}-dimensions`)?.value || '2000 × 2000 px');
+  const referenceImage = detailGarment.image || sceneTryonSourceCandidate?.image || tryonWhiteReference?.views?.[0]?.image || originalImages[0] || product?.image || images.lime;
   const outputImage = createMode?.result || digitalModel?.resultImage || (type === '场景图' ? sceneAsset?.image : referenceImage) || images.lime;
-  const generatedOutputsByProduct = products.map(item => ({ productId: item.id, sku: item.sku, candidateCount: candidatesPerProduct, images: Array.from({ length: candidatesPerProduct }, () => outputImage) }));
+  const outputProducts = products.length ? products : [{ id: 'uploaded-source', sku: '未关联 SKU' }];
+  const generatedOutputsByProduct = outputProducts.map(item => ({
+    productId: item.id,
+    sku: item.sku,
+    candidateCount: candidatesPerProduct,
+    images: isProductDetailDemoTask
+      ? productDetailModules.map(module => productDetailDemoResultImage(module.id))
+      : Array.from({ length: candidatesPerProduct }, () => outputImage)
+  }));
   const workflowName = document.getElementById(`${prefix}-workflow`)?.value || createMode?.workflow || (type === '白底图' ? '标准白底图生产' : '全渠道主图变体');
   const governance = workflowGovernance(workflowName);
-  const { prompt, negativePrompt } = templateGenerationRules(templateName);
+  const { prompt: templatePrompt, negativePrompt } = templateGenerationRules(templateName);
+  const rawGenerationPrompt = isKieLiveTask
+    ? (document.getElementById(`${prefix}-generation-prompt`)?.value || defaultGenerationPrompt(createMode)).trim()
+    : templatePrompt;
+  const generationPrompt = type === '白底图'
+    ? sanitizeWhiteGenerationPrompt(rawGenerationPrompt)
+    : type === '模特图'
+      ? applyTryonSettingsToPrompt(rawGenerationPrompt, tryonPresentation)
+      : type === '场景图'
+        ? [
+            rawGenerationPrompt,
+            `人物商品原图：${sceneTryonSourceCandidate ? `${sceneTryonSourceCandidate.name}。该上身图的人物身份、脸部、姿势、服装版型、材质、颜色和拉链状态全部锁定，不得重新生成或修改。` : '使用当前单品原图或手动上传图，并按所选欧美童模与姿势生成。'}`,
+            `背景预设：${sceneAsset?.name || '未选择'}。${sceneAsset?.note || ''}`,
+            sceneTryonSourceCandidate ? '本阶段只允许替换背景、环境光和渠道构图，不得改变上一阶段人物与商品。' : ''
+          ].filter(Boolean).join(' ')
+        : rawGenerationPrompt;
+  const garmentStructure = ['白底图', '模特图'].includes(type)
+    ? (document.getElementById(`${prefix}-garment-structure`)?.value || state.garmentStructure || state.whiteHoodType || 'reference')
+    : '';
+  const garmentVolume = ['白底图', '模特图'].includes(type)
+    ? (document.getElementById(`${prefix}-garment-volume`)?.value || state.garmentVolume || 'reference')
+    : '';
+  const whiteSubjectScale = type === '白底图'
+    ? (document.getElementById(`${prefix}-white-subject-scale`)?.value || state.whiteSubjectScale || '74')
+    : '';
   const targetChannels = selectedTargetChannels(prefix, document.getElementById(`${prefix}-channel`)?.value ? [document.getElementById(`${prefix}-channel`).value] : configuredChannels());
   if (!targetChannels.length) {
     showToast('请至少选择一个已启用的投放渠道', 'send');
@@ -1798,10 +3385,11 @@ function createTaskFromForm(isQuick) {
     sku: products.length ? products.map(item => item.sku).join(' / ') : '未关联 SKU',
     skus: products.map(item => item.sku),
     productCategories: [...new Set(products.map(item => item.category))],
-    image: originalImages[0] || product?.image || outputImage,
+    image: referenceImage,
     productImages: products.map(item => item.image),
     originalImages,
     originalImageNames,
+    originalImageViews,
     originalImageCount: originalImages.length,
     outputImage,
     generatedOutputsByProduct,
@@ -1809,12 +3397,62 @@ function createTaskFromForm(isQuick) {
     sourceCount: sourceIds.length,
     sourceProductId: product?.id || '',
     sourceProductIds: [...productIds],
+    sellingPoints,
+    detailGarmentImage: detailGarment.image,
+    detailGarmentImageName: detailGarment.name,
+    detailMaterialImage: detailMaterial.image,
+    detailMaterialImageName: detailMaterial.name,
+    detailTemplateImage: detailTemplate.image,
+    detailTemplateImageName: detailTemplate.name,
+    detailFocus: detailFocus?.id || '',
+    detailFocusLabel: detailFocus?.label || '',
+    productDetailLookImages: isProductDetailPage ? [...(productDetailAssets.look?.images || [])] : [],
+    productDetailLookImagesNames: isProductDetailPage ? [...(productDetailAssets.look?.names || [])] : [],
+    productDetailDetailImages: isProductDetailPage ? [...(productDetailAssets.detail?.images || [])] : [],
+    productDetailDetailImagesNames: isProductDetailPage ? [...(productDetailAssets.detail?.names || [])] : [],
+    productDetailDataImages: isProductDetailPage ? [...(productDetailAssets.data?.images || [])] : [],
+    productDetailDataImagesNames: isProductDetailPage ? [...(productDetailAssets.data?.names || [])] : [],
+    productDetailLayoutImages: isProductDetailPage ? [...(productDetailAssets.layout?.images || [])] : [],
+    productDetailLayoutImagesNames: isProductDetailPage ? [...(productDetailAssets.layout?.names || [])] : [],
+    productDetailModuleIds: productDetailModules.map(module => module.id),
+    productDetailModuleLabels: productDetailModules.map(module => module.title),
+    productDetailSellingPoints: productDetailCopy.sellingPoints,
+    productDetailFacts: productDetailCopy.facts,
+    productDetailSizeNotes: productDetailCopy.sizeNotes,
+    productDetailDemo: isProductDetailDemoTask,
     digitalModelId: digitalModel?.id || '',
     digitalModelName: digitalModel?.name || '',
+    digitalModelImage: digitalModel?.image || '',
+    stylingReferenceImage: digitalModel?.stylingReferenceImage || '',
+    stylingReferenceName: digitalModel?.stylingReferenceName || '',
+    stylingReferenceInstruction: digitalModel?.stylingReferenceInstruction || '',
     poseId: pose?.id || '',
     poseName: pose?.name || '',
+    poseImage: pose?.image || '',
     sceneAssetId: sceneAsset?.id || '',
     sceneAssetName: sceneAsset?.name || '',
+    sceneSourceId: sceneTryonSourceCandidate?.id || '',
+    sceneSourceTaskId: sceneTryonSourceCandidate?.taskId || '',
+    sceneSourceName: sceneTryonSourceCandidate?.name || '',
+    sceneSourceImage: sceneTryonSourceCandidate?.image || '',
+    tryonFit: tryonPresentation?.fit.id || '',
+    tryonLength: tryonPresentation?.length.id || '',
+    tryonShotSet: tryonShotSetSelection?.id || '',
+    tryonShotSetLabel: tryonShotSetSelection?.label || '',
+    tryonZipper: tryonPresentation?.zipper.id || '',
+    tryonExpression: tryonPresentation?.expression.id || '',
+    tryonLighting: tryonPresentation?.lighting.id || '',
+    tryonStyling: tryonPresentation?.styling.id || '',
+    tryonWhiteSourceId: tryonWhiteReference?.id || '',
+    tryonWhiteSourceName: tryonWhiteReference?.name || '',
+    tryonReferenceImages: tryonWhiteReference?.views?.map(view => view.image) || [],
+    tryonReferenceLabels: tryonWhiteReference?.views?.map(view => view.label) || [],
+    garmentStructure,
+    hoodType: garmentStructure,
+    garmentVolume,
+    whiteViewSet: whiteViewSetSelection?.id || '',
+    whiteViewSetLabel: whiteViewSetSelection?.label || '',
+    whiteSubjectScale,
     type,
     channel: targetChannels.length > 1 ? '多渠道交付' : targetChannels[0],
     targetChannels,
@@ -1825,42 +3463,89 @@ function createTaskFromForm(isQuick) {
     candidatesPerProduct,
     ratio,
     dimensions,
-    format: document.getElementById(`${prefix}-format`)?.value || 'JPG',
+    resolution,
+    fourKStrategy,
+    fourKPhase: type === '白底图' && resolution === '4K' && fourKStrategy === 'clean-two-pass' ? 'base' : 'final',
+    baseExternalTasks: [],
+    format: kieModelId === 'gpt-image-2-image-to-image' ? 'PNG' : (document.getElementById(`${prefix}-format`)?.value || (isKieLiveTask ? 'PNG' : 'JPG')),
     owner: '系统',
     created: '刚刚',
     updated: '刚刚',
     template: templateName,
-    model: document.getElementById(`${prefix}-model`)?.value || 'Doubao Seedream 5.0 Lite',
+    model: isProductDetailDemoTask ? '本地模拟演示引擎' : isKieLiveTask ? `Kie.ai · ${kieModelOption(kieModelId).label}` : (document.getElementById(`${prefix}-model`)?.value || 'Doubao Seedream 5.0 Lite'),
+    kieModelId,
+    provider: isKieLiveTask ? 'Kie.ai' : '演示引擎',
+    integration: isKieLiveTask ? 'kie' : 'simulation',
+    externalTasks: [],
     workflow: workflowName,
     priority: document.getElementById(`${prefix}-priority`)?.value || '普通',
     reviewPolicy: governance.reviewPolicy,
     archiveRule: governance.archiveRule,
     scene: sceneAsset?.name || document.getElementById('task-scene')?.value || '纯白背景',
-    composition: document.getElementById('task-composition')?.value || createMode?.composition?.[0] || '正面居中',
-    subjectScale: document.getElementById('task-subject-scale')?.value || '78%',
-    safetyZone: document.getElementById('task-safety-zone')?.value || '顶部 16%',
+    composition: ['白底图', '模特图'].includes(type) ? (type === '白底图' ? whiteViewSetSelection?.label : tryonShotSetSelection?.label) : (document.getElementById('task-composition')?.value || createMode?.composition?.[0] || '正面居中'),
+    subjectScale: type === '白底图' ? `${whiteSubjectScale}%` : type === '模特图' ? '套组景别锁定' : (document.getElementById('task-subject-scale')?.value || '78%'),
+    safetyZone: ['白底图', '模特图'].includes(type) ? '视觉规范安全留白' : (document.getElementById('task-safety-zone')?.value || '顶部 16%'),
     consistency: Number(document.getElementById('task-consistency')?.value || 95),
-    prompt,
+    prompt: generationPrompt,
     negativePrompt,
-    note: '字段快照已锁定，任务正在执行 AI 生成。',
+    note: isProductDetailDemoTask
+      ? `模拟演示资料和 ${productDetailModules.length} 个详情页模块已锁定，正在本地创建可交互的模拟结果；本任务不会调用或扣除 Kie.ai 额度。`
+      : isKieLiveTask
+      ? type === '模特图'
+        ? `已选择${tryonShotSetSelection.label}（${tryonShotSetSelection.shots.length} 张），并锁定${tryonPresentation.fit.label}、${tryonPresentation.length.label}、${tryonPresentation.zipper.label}、${tryonPresentation.styling.label}、${tryonPresentation.volume.label}、${tryonPresentation.expression.label}与${tryonPresentation.lighting.label}${tryonWhiteReference ? '，同时启用白底三视图强一致性参考' : ''}，正在提交 Kie.ai Nano Banana。`
+        : type === '详情图'
+          ? `三类参考图已锁定，细节部位为${detailFocus.label}；真实口袋取自服装模特图，内衬纹理与颜色精确取自材质图，模板锁定拉出动作和右侧留白，正在提交 Kie.ai Nano Banana。`
+          : type === '产品详情页'
+            ? `已按雪中飞 KIDS 淘系顺序锁定 ${productDetailModules.length} 个详情页模块；商品、模特、细节和数据资料职责已隔离，正在优先提交 Kie.ai ${kieModelOption(kieModelId).label}。`
+          : `已选择${whiteViewSetSelection.label}（${whiteViewSetSelection.views.length} 张），锁定${GARMENT_STRUCTURE_OPTIONS.find(item => item.id === garmentStructure)?.label || '商品结构'}、${GARMENT_VOLUME_OPTIONS.find(item => item.id === garmentVolume)?.label || '按原图还原'}、${whiteSubjectScale}% 主体占比、纯白无影与安全留白${hasBackReference ? '，背面参考已优先锁定' : '；当前无真实背面参考，背面将按保守结构规则推断'}，正在提交 Kie.ai Nano Banana。`
+      : type === '场景图'
+        ? `已锁定${sceneTryonSourceCandidate ? `上身图结果“${sceneTryonSourceCandidate.name}”与` : ''}背景预设“${sceneAsset?.name || '默认背景'}”，正在生成场景主图。`
+        : sellingPoints.length
+          ? `已锁定 ${sellingPoints.length} 条卖点文案，任务正在执行 AI 生成。`
+          : '字段快照已锁定，任务正在执行 AI 生成。',
     createdAt,
     autoAdvanceAt: Date.now() + 2200,
     events: [
       { title: '任务已创建，字段快照已锁定', time: '刚刚', state: 'is-done' },
-      { title: originalImages.length ? `${originalImages.length} 张上传原图读取完成` : products.length ? `${products.length} 个单品源图质检通过` : '未上传原图且未关联单品', time: '刚刚', state: 'is-done' },
+      { title: isDetailWorkflow ? '服装模特图、布料材质图和细节模板图已分别锁定' : isProductDetailPage ? '商品、模特、工艺细节、参数尺码与版式资料已分组锁定' : sceneTryonSourceCandidate ? `上一步模特上身图已锁定 · ${sceneTryonSourceCandidate.name}` : tryonWhiteReference ? `白底正侧背三视图已锁定 · ${tryonWhiteReference.name}` : originalImages.length ? `${originalImages.length} 张上传原图读取完成` : products.length ? `${products.length} 个单品源图质检通过` : '未上传原图且未关联单品', time: '刚刚', state: 'is-done' },
+      ...(sellingPoints.length ? [{ title: `${sellingPoints.length} 条详情卖点文案已锁定`, time: '刚刚', state: 'is-done' }] : []),
+      ...(type === '白底图' ? [{ title: `${whiteViewSetSelection.label}、纯白无影与 ${whiteSubjectScale}% 主体占比已锁定`, time: '刚刚', state: 'is-done' }] : []),
+      ...(type === '白底图' ? [{ title: hasBackReference ? '真实背面参考已识别并设为背面最高依据' : '未提供真实背面参考，已启用保守背面重建规则', time: '刚刚', state: 'is-done' }] : []),
+      ...(type === '模特图' ? [{ title: `${tryonShotSetSelection.label}与首张一致性锚点已锁定`, time: '刚刚', state: 'is-done' }] : []),
+      ...(type === '详情图' ? [{ title: `${detailFocus.label}与口袋结构保护规则已锁定`, time: '刚刚', state: 'is-done' }] : []),
+      ...(type === '产品详情页' ? [{ title: `${productDetailModules.length} 个详情页模块与雪中飞 KIDS 顺序已锁定`, time: '刚刚', state: 'is-done' }] : []),
+      ...(type === '场景图' && sceneAsset ? [{ title: `背景预设已锁定 · ${sceneAsset.name}`, time: '刚刚', state: 'is-done' }] : []),
       { title: '模板、资产与渠道配置已锁定', time: '刚刚', state: 'is-done' },
-      { title: 'AI 正在生成候选图', time: '当前节点', state: 'is-current' }
+      { title: isProductDetailDemoTask ? '正在创建本地模拟演示结果' : isKieLiveTask ? `正在提交 Kie.ai ${kieModelOption(kieModelId).label} 任务` : 'AI 正在生成候选图', time: '当前节点', state: 'is-current' }
     ]
   };
   [digitalModel, pose, sceneAsset].filter(Boolean).forEach(asset => { asset.usage = Number(asset.usage || 0) + 1; });
   taskItems.unshift(task);
   state.originalImages = [];
   state.originalImageNames = [];
+  state.originalImageViews = [];
+  state.detailSellingPoints = '';
+  state.detailGarmentImage = '';
+  state.detailGarmentImageName = '';
+  state.detailMaterialImage = '';
+  state.detailMaterialImageName = '';
+  state.detailTemplateImage = '';
+  state.detailTemplateImageName = '';
+  PRODUCT_DETAIL_UPLOAD_GROUPS.forEach(group => {
+    const key = `productDetail${group.id[0].toUpperCase()}${group.id.slice(1)}Images`;
+    state[key] = [];
+    state[`${key}Names`] = [];
+  });
+  state.productDetailModuleIds = PRODUCT_DETAIL_MODULES.map(item => item.id);
+  state.productDetailSellingPoints = '';
+  state.productDetailFacts = '';
+  state.productDetailSizeNotes = '';
+  state.productDetailDemoLoaded = false;
   state.taskStatus = '全部';
   state.taskSearch = '';
   state.selectedTasks.clear();
   persistProduction('任务', '创建生成任务', task.batch, { taskId: task.id, skus: task.skus, sourceIds: task.sourceIds, shootingAssets: { digitalModelId: task.digitalModelId, poseId: task.poseId, sceneAssetId: task.sceneAssetId }, snapshot: taskFieldSnapshot(task) });
-  scheduleTaskSimulation(task);
+  startTaskGeneration(task);
   updateNavCounts();
   return task;
 }
@@ -1875,23 +3560,70 @@ function taskFieldSnapshot(task) {
     productCategories: task.productCategories || [],
     productImages: task.productImages || [],
     originalImageNames: task.originalImageNames || [],
+    originalImageViews: task.originalImageViews || [],
     originalImageCount: Number(task.originalImageCount || task.originalImages?.length || 0),
+    sellingPoints: taskSellingPoints(task),
+    detailGarmentImageName: task.detailGarmentImageName || '',
+    detailMaterialImageName: task.detailMaterialImageName || '',
+    detailTemplateImageName: task.detailTemplateImageName || '',
+    detailFocus: task.detailFocus || '',
+    detailFocusLabel: task.detailFocusLabel || '',
+    productDetailLookImagesNames: task.productDetailLookImagesNames || [],
+    productDetailDetailImagesNames: task.productDetailDetailImagesNames || [],
+    productDetailDataImagesNames: task.productDetailDataImagesNames || [],
+    productDetailLayoutImagesNames: task.productDetailLayoutImagesNames || [],
+    productDetailModuleIds: task.productDetailModuleIds || [],
+    productDetailModuleLabels: task.productDetailModuleLabels || [],
+    productDetailSellingPoints: task.productDetailSellingPoints || '',
+    productDetailFacts: task.productDetailFacts || '',
+    productDetailSizeNotes: task.productDetailSizeNotes || '',
+    productDetailDemo: Boolean(task.productDetailDemo),
     sourceIds: task.sourceIds,
     sourceProductId: task.sourceProductId,
     sourceProductIds: task.sourceProductIds || [],
     generatedOutputsByProduct: task.generatedOutputsByProduct || [],
     digitalModelId: task.digitalModelId,
     digitalModelName: task.digitalModelName,
+    digitalModelImage: task.digitalModelImage || '',
+    stylingReferenceImage: task.stylingReferenceImage || '',
+    stylingReferenceName: task.stylingReferenceName || '',
+    stylingReferenceInstruction: task.stylingReferenceInstruction || '',
     poseId: task.poseId,
     poseName: task.poseName,
+    poseImage: task.poseImage || '',
+    tryonFit: task.tryonFit || '',
+    tryonLength: task.tryonLength || '',
+    tryonShotSet: task.tryonShotSet || 'closed',
+    tryonShotSetLabel: task.tryonShotSetLabel || '',
+    tryonZipper: task.tryonZipper || 'preserve',
+    tryonExpression: task.tryonExpression || '',
+    tryonLighting: task.tryonLighting || '',
+    tryonStyling: task.tryonStyling || '',
+    tryonWhiteSourceId: task.tryonWhiteSourceId || '',
+    tryonWhiteSourceName: task.tryonWhiteSourceName || '',
+    tryonReferenceImages: task.tryonReferenceImages || [],
+    tryonReferenceLabels: task.tryonReferenceLabels || [],
     sceneAssetId: task.sceneAssetId,
     sceneAssetName: task.sceneAssetName,
+    sceneSourceId: task.sceneSourceId || '',
+    sceneSourceTaskId: task.sceneSourceTaskId || '',
+    sceneSourceName: task.sceneSourceName || '',
+    sceneSourceImage: task.sceneSourceImage || '',
+    garmentStructure: task.garmentStructure || task.hoodType || 'reference',
+    hoodType: task.hoodType || task.garmentStructure || 'reference',
+    garmentVolume: task.garmentVolume || 'reference',
+    whiteViewSet: task.whiteViewSet || 'standard-3',
+    whiteViewSetLabel: task.whiteViewSetLabel || '',
+    whiteSubjectScale: task.whiteSubjectScale || '74',
     type: task.type,
     template: task.template,
     channel: task.channel,
     targetChannels: taskChannels(task),
     ratio: task.ratio,
     dimensions: task.dimensions,
+    resolution: task.resolution || '',
+    fourKStrategy: task.fourKStrategy || 'direct',
+    fourKPhase: task.fourKPhase || '',
     candidateCount: task.candidateCount,
     candidatesPerProduct: task.candidatesPerProduct || task.candidateCount,
     format: task.format,
@@ -1900,6 +3632,10 @@ function taskFieldSnapshot(task) {
     subjectScale: task.subjectScale,
     safetyZone: task.safetyZone,
     model: task.model,
+    kieModelId: task.kieModelId || '',
+    provider: task.provider || '',
+    integration: task.integration || 'simulation',
+    externalTasks: task.externalTasks || [],
     workflow: task.workflow,
     reviewPolicy: task.reviewPolicy || '生成完成后直接进入交付确认',
     archiveRule: task.archiveRule,
@@ -1910,6 +3646,724 @@ function taskFieldSnapshot(task) {
 }
 
 const scheduledTaskIds = new Set();
+const scheduledKieTaskIds = new Set();
+const submittingKieImageRegenerations = new Set();
+
+function refreshTaskGenerationUI(task) {
+  updateNavCounts();
+  if (['tasks', 'dashboard', 'assets'].includes(state.view)) render();
+  if (state.view === 'create' && state.activeCreateTaskId === task.id) refreshCreateResultWorkspace(task);
+}
+
+function taskGenerationProducts(task) {
+  const products = (task.productIds || []).map(id => productCatalog.find(item => item.id === id)).filter(Boolean);
+  if (products.length) return products;
+  return [{ id: 'uploaded-source', sku: task.sku || '未关联 SKU', name: task.name, image: task.originalImages?.[0] || task.image }];
+}
+
+async function kieImagePayload(source, fileName, role, referenceView = 'unknown') {
+  return {
+    dataUrl: await window.KieClient.toDataUrl(source),
+    fileName,
+    role,
+    referenceView
+  };
+}
+
+function usesCleanTwoPassFourK(task) {
+  return task?.type === '白底图' && task?.resolution === '4K' && task?.fourKStrategy === 'clean-two-pass';
+}
+
+async function buildKieTaskPayload(task, product, view = '', options = {}) {
+  const resolution = options.resolution || task.resolution || '2K';
+  const continuityUrl = String(options.continuityUrl || '');
+  const shotPose = task.type === '模特图'
+    ? (poseItems.find(item => item.id === options.poseId) || poseItems.find(item => item.id === task.poseId))
+    : null;
+  let images;
+  if (Array.isArray(options.images) && options.images.length) {
+    images = options.images.map((image, index) => ({
+      ...(image.url ? { url: image.url } : { dataUrl: image.dataUrl }),
+      fileName: image.fileName || `${product.sku || 'product'}-${view || index + 1}.png`,
+      role: image.role || 'product',
+      referenceView: image.referenceView || 'unknown'
+    }));
+  } else if (task.type === '详情图') {
+    if (!task.detailGarmentImage || !task.detailMaterialImage || !task.detailTemplateImage) {
+      throw new Error('服装细节图缺少服装模特图、布料材质图或细节模板图');
+    }
+    images = await Promise.all([
+      kieImagePayload(task.detailGarmentImage, task.detailGarmentImageName || `${task.sku || 'garment'}-model.png`, 'garment', 'detail'),
+      kieImagePayload(task.detailMaterialImage, task.detailMaterialImageName || `${task.sku || 'garment'}-material.png`, 'material', 'detail'),
+      kieImagePayload(task.detailTemplateImage, task.detailTemplateImageName || `${task.sku || 'garment'}-detail-template.png`, 'template', 'detail')
+    ]);
+  } else if (task.type === '产品详情页') {
+    const productSources = [];
+    (task.originalImages || []).forEach((source, index) => {
+      if (!source || productSources.some(item => item.source === source)) return;
+      productSources.push({
+        source,
+        fileName: task.originalImageNames?.[index] || `${product.sku || 'product'}-${index + 1}.png`,
+        referenceView: task.originalImageViews?.[index] || inferProductReferenceView(task.originalImageNames?.[index], index)
+      });
+    });
+    if (product.image && !productSources.some(item => item.source === product.image)) {
+      productSources.push({ source: product.image, fileName: `${product.sku || 'product'}-source.png`, referenceView: 'front' });
+    }
+    if (!productSources.length) throw new Error('产品详情页缺少商品白底图或三视图');
+    if (!task.productDetailLookImages?.length || !task.productDetailDetailImages?.length || !task.productDetailDataImages?.length) {
+      throw new Error('产品详情页缺少模特上身图、工艺细节原图或参数与尺码资料');
+    }
+    const selectedSources = [];
+    const addGroupSources = (groupId, limit) => {
+      const groupKey = `productDetail${groupId[0].toUpperCase()}${groupId.slice(1)}Images`;
+      const namesKey = `${groupKey}Names`;
+      (task[groupKey] || []).slice(0, limit).forEach((source, index) => selectedSources.push({
+        source,
+        fileName: task[namesKey]?.[index] || `${product.sku || 'product'}-${groupId}-${index + 1}.png`,
+        role: groupId,
+        referenceView: 'detail'
+      }));
+    };
+    const dataModules = new Set(['down-spec', 'warm-tech', 'product-info', 'size-guide']);
+    const detailModules = new Set(['craft-details', 'fabric-lining']);
+    const productModules = new Set(['colorways']);
+    selectedSources.push(...productSources.slice(0, productModules.has(view) ? 2 : 1).map(item => ({ ...item, role: 'product' })));
+    if (dataModules.has(view)) {
+      addGroupSources('data', 2);
+      addGroupSources('detail', 1);
+      addGroupSources('look', 1);
+    } else if (detailModules.has(view)) {
+      addGroupSources('detail', 2);
+      addGroupSources('look', 1);
+      addGroupSources('data', 1);
+    } else {
+      addGroupSources('look', productModules.has(view) ? 1 : 2);
+      addGroupSources('detail', 1);
+      addGroupSources('data', 1);
+    }
+    addGroupSources('layout', 1);
+    if (selectedSources.length < 6) {
+      const preferredGroup = dataModules.has(view) ? 'data' : detailModules.has(view) ? 'detail' : 'look';
+      const groupKey = `productDetail${preferredGroup[0].toUpperCase()}${preferredGroup.slice(1)}Images`;
+      const namesKey = `${groupKey}Names`;
+      (task[groupKey] || []).forEach((source, index) => {
+        if (selectedSources.length >= 6 || selectedSources.some(item => item.source === source)) return;
+        selectedSources.push({
+          source,
+          fileName: task[namesKey]?.[index] || `${product.sku || 'product'}-${preferredGroup}-${index + 1}.png`,
+          role: preferredGroup,
+          referenceView: 'detail'
+        });
+      });
+    }
+    images = await Promise.all(selectedSources.slice(0, 6).map(item =>
+      kieImagePayload(item.source, item.fileName, item.role, item.referenceView)
+    ));
+  } else {
+    const usesPoseReference = task.type === '模特图' && !continuityUrl && Boolean(shotPose?.image);
+    const usesStylingReference = task.type === '模特图' && Boolean(task.stylingReferenceImage);
+    const reservedAssets = task.type === '模特图'
+      ? 1 + (continuityUrl || usesPoseReference ? 1 : 0) + (usesStylingReference ? 1 : 0)
+      : 0;
+    const productLimit = Math.max(1, 6 - reservedAssets);
+    const lockedWhiteViews = task.type === '模特图'
+      ? normalizedWhiteReferenceViews(task.tryonReferenceImages || [], task.tryonReferenceLabels || [])
+      : [];
+    if (lockedWhiteViews.length >= 3) {
+      images = lockedWhiteViews.map((viewItem, index) => ({
+        url: viewItem.image,
+        fileName: `${product.sku || 'product'}-${['front', 'side', 'back'][index] || index + 1}.png`,
+        role: 'product',
+        referenceView: ['front', 'left', 'back'][index] || 'unknown'
+      }));
+    } else {
+      const productSources = [];
+      (task.originalImages || []).forEach((source, index) => {
+        if (!source || productSources.some(item => item.source === source)) return;
+        productSources.push({
+          source,
+          fileName: task.originalImageNames?.[index] || `${product.sku || 'upload'}-${index + 1}.png`,
+          referenceView: task.originalImageViews?.[index] || inferProductReferenceView(task.originalImageNames?.[index], index)
+        });
+      });
+      if (product.image && !productSources.some(item => item.source === product.image)) {
+        productSources.push({ source: product.image, fileName: `${product.sku || 'product'}-source.png`, referenceView: 'front' });
+      }
+      const requestedView = view === 'side' ? 'left' : view;
+      const referencePriority = referenceView => {
+        if (referenceView === requestedView) return 0;
+        if (['left', 'right'].includes(requestedView) && ['left', 'right'].includes(referenceView)) return 1;
+        if (referenceView === 'detail') return 2;
+        if (requestedView === 'back' && ['left', 'right'].includes(referenceView)) return 3;
+        if (referenceView === 'front') return requestedView === 'back' ? 4 : 3;
+        if (referenceView === 'back') return requestedView === 'front' ? 4 : 3;
+        return 5;
+      };
+      productSources.sort((a, b) => referencePriority(a.referenceView) - referencePriority(b.referenceView));
+      images = await Promise.all(productSources.slice(0, productLimit).map(item => kieImagePayload(item.source, item.fileName, 'product', item.referenceView)));
+    }
+    if (task.type === '模特图') {
+      const modelReference = await kieImagePayload(task.digitalModelImage, `${task.digitalModelId || 'western-model'}.png`, 'model');
+      const stylingReference = usesStylingReference
+        ? await kieImagePayload(task.stylingReferenceImage, `${task.digitalModelId || 'western-model'}-styling.png`, 'styling')
+        : null;
+      if (continuityUrl) {
+        images = [
+          modelReference,
+          ...(stylingReference ? [stylingReference] : []),
+          { url: continuityUrl, fileName: `${product.sku || 'product'}-look-continuity.png`, role: 'continuity' },
+          ...images
+        ];
+      } else if (shotPose?.image) {
+        const poseReference = await kieImagePayload(shotPose.image, `${shotPose.id || 'shot-pose'}.png`, 'pose');
+        images = [modelReference, ...(stylingReference ? [stylingReference] : []), poseReference, ...images];
+      } else {
+        images = [modelReference, ...(stylingReference ? [stylingReference] : []), ...images];
+      }
+    }
+  }
+  return {
+    mode: task.type === '模特图' ? 'tryon' : task.type === '详情图' ? 'detail-workflow' : task.type === '产品详情页' ? 'product-detail' : 'white',
+    productName: product.name || task.name,
+    sku: product.sku || task.sku,
+    digitalModelName: task.digitalModelName,
+    stylingReferenceName: task.stylingReferenceName || '',
+    stylingReferenceInstruction: task.stylingReferenceInstruction || '',
+    poseName: shotPose?.name || task.poseName,
+    tryonFit: task.tryonFit,
+    tryonLength: task.tryonLength,
+    tryonZipper: task.tryonZipper || 'preserve',
+    tryonExpression: task.tryonExpression,
+    tryonLighting: task.tryonLighting,
+    tryonStyling: task.tryonStyling,
+    tryonShotSet: task.tryonShotSet || 'closed',
+    tryonShotId: view,
+    tryonShotLabel: options.shotLabel || '',
+    tryonShotPrompt: options.shotPrompt || '',
+    tryonFraming: options.framing || 'full',
+    tryonHoodWear: options.hoodWear || 'down',
+    tryonContinuityMode: 'first-shot-anchor',
+    tryonReferenceLabels: task.tryonReferenceLabels || [],
+    tryonWhiteSourceName: task.tryonWhiteSourceName || '',
+    garmentStructure: task.garmentStructure || task.hoodType || 'reference',
+    hoodType: task.hoodType || task.garmentStructure || 'reference',
+    garmentVolume: task.garmentVolume || 'reference',
+    whiteViewSet: task.whiteViewSet || 'standard-3',
+    whiteSubjectScale: task.whiteSubjectScale || '74',
+    detailFocus: task.detailFocus || 'template',
+    detailFocusLabel: task.detailFocusLabel || '',
+    productDetailModuleId: task.type === '产品详情页' ? view : '',
+    productDetailModuleLabel: task.type === '产品详情页' ? (options.moduleLabel || productDetailModule(view).title) : '',
+    productDetailModuleOrder: task.type === '产品详情页' ? (options.moduleOrder || productDetailModule(view).order) : 0,
+    productDetailSellingPoints: task.productDetailSellingPoints || '',
+    productDetailFacts: task.productDetailFacts || '',
+    productDetailSizeNotes: task.productDetailSizeNotes || '',
+    prompt: options.prompt || task.prompt,
+    view,
+    aspectRatio: task.ratio,
+    model: task.type === '模特图'
+      ? identityPreservingKieModel
+      : (resolution === '4K' ? 'nano-banana-pro' : (task.kieModelId || (task.type === '产品详情页' ? identityPreservingKieModel : 'nano-banana-pro'))),
+    resolution: task.type === '模特图' ? 'default' : resolution,
+    outputFormat: String(task.format || 'PNG').toLowerCase(),
+    images
+  };
+}
+
+async function regenerateKieResultImage(task, productId, candidateIndex) {
+  if (!task || task.integration !== 'kie' || !['白底图', '模特图', '详情图', '产品详情页'].includes(task.type)) {
+    return showToast('当前仅支持 Kie 白底图、模特上身图、服装细节图和产品详情页模块单张重生', 'info');
+  }
+  if (!window.KieClient) return showToast('Kie 客户端未加载，请刷新页面后重试', 'triangle-alert');
+  if (task.status === '生成中' || task.singleRegeneration || submittingKieImageRegenerations.has(task.id)) {
+    return showToast('已有图片正在重新生成，请等待当前任务完成', 'loader-circle');
+  }
+  if (['已完成', '已归档'].includes(task.status)) {
+    return showToast('已归档任务不可直接改图，请先复制为新任务', 'archive');
+  }
+
+  const normalizedProductId = productId || 'uploaded-source';
+  const group = createResultGroups(task).find(item => (item.productId || 'uploaded-source') === normalizedProductId);
+  const currentImage = group?.images?.[candidateIndex];
+  if (!currentImage) return showToast('没有找到要重新生成的图片', 'image-off');
+
+  const flattenedRemotes = [];
+  (task.externalTasks || []).forEach((remote, remoteIndex) => {
+    if ((remote.productId || 'uploaded-source') !== normalizedProductId) return;
+    (remote.resultUrls || []).forEach((url, resultIndex) => flattenedRemotes.push({ remote, remoteIndex, resultIndex, url }));
+  });
+  const target = flattenedRemotes[candidateIndex];
+  if (!target?.remote?.taskId) return showToast('该图片缺少原始生成记录，暂时无法单张重生', 'triangle-alert');
+
+  const isTryon = task.type === '模特图';
+  const isDetail = task.type === '详情图';
+  const isProductDetail = task.type === '产品详情页';
+  const viewSet = isTryon
+    ? tryonShotSet(task.tryonShotSet).shots
+    : isDetail
+      ? [{ id: 'detail', label: task.detailFocusLabel || '服装细节图' }]
+      : isProductDetail
+        ? (task.productDetailModuleIds || PRODUCT_DETAIL_MODULES.map(item => item.id)).map(productDetailModule)
+        : whiteViewSet(task.whiteViewSet).views;
+  const shot = viewSet.find(item => item.id === target.remote.view) || viewSet[candidateIndex];
+  if (!shot) return showToast(`没有找到该图片对应的${isTryon ? '拍摄镜头' : isDetail ? '细节模板' : isProductDetail ? '详情页模块' : '商品视角'}`, 'camera-off');
+  const product = taskGenerationProducts(task).find(item => item.id === normalizedProductId) || taskGenerationProducts(task)[0];
+  const firstShot = viewSet[0];
+  const firstRemote = isTryon ? (task.externalTasks || []).find(remote =>
+    (remote.productId || 'uploaded-source') === normalizedProductId
+    && remote.view === firstShot?.id
+    && remote.state === 'success'
+    && remote.resultUrls?.[0]
+  ) : null;
+  const isClosedTryonSet = isTryon && task.tryonShotSet === 'closed';
+  const isRegeneratingFirstTryonShot = isTryon && shot.id === firstShot?.id;
+  const verifiedClosedAnchor = isClosedTryonSet
+    && firstRemote?.tryonShotSetId === 'closed'
+    && firstRemote?.submittedTryonZipper === 'closed'
+    && firstRemote?.resultUrls?.[0]
+      ? firstRemote.resultUrls[0]
+      : '';
+  const continuityUrl = isTryon
+    ? isClosedTryonSet
+      ? (isRegeneratingFirstTryonShot ? '' : verifiedClosedAnchor)
+      : (firstRemote?.resultUrls?.[0] || group.images?.[0] || '')
+    : '';
+  if (isTryon && !isClosedTryonSet && !continuityUrl) return showToast('缺少首张定妆图，无法保证模特、服装和背景一致', 'image-off');
+
+  submittingKieImageRegenerations.add(task.id);
+  try {
+    const payload = await buildKieTaskPayload(task, product, shot.id, {
+      resolution: target.remote.submittedResolution || task.resolution || '2K',
+      poseId: shot.poseId,
+      shotLabel: shot.label,
+      shotPrompt: shot.prompt,
+      framing: shot.framing,
+      hoodWear: shot.hoodWear,
+      continuityUrl,
+      moduleLabel: shot.title || shot.label,
+      moduleOrder: shot.order,
+      prompt: isProductDetail ? buildProductDetailModulePrompt(task.prompt, shot, task) : undefined
+    });
+    const remote = await window.KieClient.createTask(payload);
+    const previousRemote = {
+      ...target.remote,
+      resultUrls: [...(target.remote.resultUrls || [])]
+    };
+    task.singleRegeneration = {
+      productId: normalizedProductId,
+      candidateIndex,
+      remoteIndex: target.remoteIndex,
+      label: shot.label,
+      returnStatus: task.status,
+      previousRemote
+    };
+    task.externalTasks[target.remoteIndex] = {
+      taskId: remote.taskId,
+      productId: normalizedProductId,
+      sku: product.sku || task.sku,
+      view: shot.id,
+      viewLabel: shot.label,
+      generationPhase: 'single-regeneration',
+      submittedModel: remote.model || task.kieModelId,
+      submittedResolution: remote.resolution || task.resolution || '2K',
+      submittedAspectRatio: remote.aspectRatio || task.ratio,
+      submittedOutputFormat: remote.outputFormat || String(task.format || 'PNG').toLowerCase(),
+      tryonContinuityMode: isTryon ? 'first-shot-anchor' : '',
+      continuityAnchorTaskId: isTryon ? (firstRemote?.taskId || target.remote.taskId) : '',
+      tryonShotSetId: isTryon ? task.tryonShotSet || 'closed' : '',
+      submittedTryonZipper: isTryon ? tryonShotSet(task.tryonShotSet).zipper : '',
+      state: 'waiting',
+      resultUrls: []
+    };
+    task.status = '生成中';
+    task.progress = Math.max(20, Math.round(((task.externalTasks.length - 1) / Math.max(1, task.externalTasks.length)) * 100));
+    task.outputs = `${Math.max(0, task.externalTasks.length - 1)} / ${task.externalTasks.length}`;
+    task.updated = '刚刚';
+    task.note = `正在重新生成 ${shot.label}，其余图片保持不变。`;
+    task.events = [
+      ...(task.events || []).filter(event => event.state !== 'is-current'),
+      { title: `${shot.label}已提交单张重生`, time: '刚刚', state: 'is-done' },
+      { title: isTryon ? (isClosedTryonSet && !continuityUrl ? '正在隔离旧敞开定妆图，并按闭合拉链重新生成' : '正在继承已验证套组的模特、服装与背景') : isDetail ? '正在按三类参考图和真实口袋结构重新生成' : isProductDetail ? '正在按商品、模特、细节、数据和版式职责隔离规则重生' : '正在按纯白无影、结构与安全留白规范重生', time: '当前节点', state: 'is-current' }
+    ];
+    persistProduction('任务', '单张图片重新生成', task.batch, {
+      taskId: task.id,
+      productId: normalizedProductId,
+      candidateIndex,
+      view: shot.id,
+      remoteTaskId: remote.taskId
+    });
+    refreshTaskGenerationUI(task);
+    scheduleKiePoll(task, 1000);
+    showToast(`${shot.label}正在重新生成，其余图片不会变化`, 'refresh-cw');
+  } catch (error) {
+    showToast(`单张重生提交失败：${error?.message || error}`, 'triangle-alert');
+  } finally {
+    submittingKieImageRegenerations.delete(task.id);
+  }
+}
+
+function failKieGeneration(task, error) {
+  const regeneration = task.singleRegeneration;
+  if (regeneration) {
+    if (regeneration.previousRemote && Number.isInteger(regeneration.remoteIndex)) {
+      task.externalTasks[regeneration.remoteIndex] = regeneration.previousRemote;
+    }
+    task.status = regeneration.returnStatus || '待交付';
+    task.progress = 100;
+    task.outputs = `${task.candidateCount} / ${task.candidateCount}`;
+    task.updated = '刚刚';
+    task.note = `${regeneration.label || '该图片'}重新生成失败，原图已保留：${error?.message || error}`;
+    task.events = [
+      ...(task.events || []).filter(event => event.state !== 'is-current'),
+      { title: `${regeneration.label || '单张图片'}重新生成失败，原图已保留`, time: '刚刚', state: 'is-error' },
+      { title: '原组图未受影响，可再次尝试', time: '当前节点', state: 'is-current' }
+    ];
+    delete task.singleRegeneration;
+    persistProduction('任务', '单张图片重新生成失败并恢复原图', task.batch, {
+      taskId: task.id,
+      error: error?.message || String(error || '')
+    });
+    refreshTaskGenerationUI(task);
+    return showToast(`${regeneration.label || '图片'}重生失败，原图已保留`, 'triangle-alert');
+  }
+  task.status = '异常';
+  task.progress = 100;
+  task.updated = '刚刚';
+  task.error = error?.message || String(error || 'Kie.ai 生成失败');
+  task.note = `Kie.ai ${kieModelOption(task.kieModelId).label} 任务未完成：${task.error}`;
+  task.events = [
+    ...(task.events || []).filter(event => event.state !== 'is-current'),
+    { title: 'Kie.ai 任务执行失败', time: '刚刚', state: 'is-error' },
+    { title: task.error, time: '当前节点', state: 'is-current' }
+  ];
+  persistProduction('任务', 'Kie.ai 生成失败', task.batch, {
+    taskId: task.id,
+    error: task.error,
+    fourKPhase: task.fourKPhase || '',
+    baseExternalTasks: task.baseExternalTasks || [],
+    externalTasks: task.externalTasks || []
+  });
+  refreshTaskGenerationUI(task);
+  showToast(`${task.batch} 生成失败：${task.error}`, 'triangle-alert');
+}
+
+async function startKieGeneration(task) {
+  if (!window.KieClient) return failKieGeneration(task, new Error('Kie 客户端未加载'));
+  try {
+    if (task.resolution === '4K') {
+      task.kieModelId = 'nano-banana-pro';
+      task.model = `Kie.ai · ${kieModelOption(task.kieModelId).label}`;
+    }
+    const twoPassFourK = usesCleanTwoPassFourK(task);
+    if (twoPassFourK && !['base', 'final'].includes(task.fourKPhase)) task.fourKPhase = 'base';
+    const phase = twoPassFourK ? task.fourKPhase : 'final';
+    const submittedResolution = phase === 'base' ? '2K' : (task.resolution || '2K');
+    const products = taskGenerationProducts(task);
+    const views = task.type === '白底图'
+      ? whiteViewSet(task.whiteViewSet).views
+      : task.type === '模特图'
+        ? tryonShotSet(task.tryonShotSet).shots
+        : task.type === '产品详情页'
+          ? (task.productDetailModuleIds || PRODUCT_DETAIL_MODULES.map(item => item.id)).map(productDetailModule)
+          : [{ id: 'detail', label: task.detailFocusLabel || '服装细节图' }];
+    const jobs = products.flatMap(product => views.map(view => ({ product, view })));
+    const sequentialTryon = task.type === '模特图';
+    task.externalTasks ||= [];
+    for (const job of jobs) {
+      const { product, view } = job;
+      if (task.externalTasks.some(item => item.productId === product.id && (item.view || '') === view.id && item.taskId)) continue;
+      const firstView = views[0];
+      const firstResult = task.externalTasks.find(item =>
+        item.productId === product.id
+        && item.view === firstView.id
+        && item.state === 'success'
+        && item.resultUrls?.[0]
+      );
+      const continuityUrl = sequentialTryon && view.id !== firstView.id ? firstResult?.resultUrls?.[0] || '' : '';
+      if (sequentialTryon && view.id !== firstView.id && !continuityUrl) break;
+      const draft = phase === 'final' && twoPassFourK
+        ? (task.baseExternalTasks || []).find(item => item.productId === product.id && (item.view || '') === view.id)
+        : null;
+      const draftUrl = draft?.resultUrls?.[0] || '';
+      if (phase === 'final' && twoPassFourK && !draftUrl) {
+        throw new Error(`${product.sku || '商品'} · ${view.label}缺少可用的 2K 纯净底稿，已停止 4K 定稿。`);
+      }
+      task.note = phase === 'base'
+        ? `正在提交 ${product.sku || '商品'} · ${view.label} 2K 纯净底稿。`
+        : `正在提交 ${product.sku || '商品'} · ${view.label}${twoPassFourK ? '原生 4K 定稿' : '生成任务'}。`;
+      const phaseStart = phase === 'base' ? 10 : twoPassFourK ? 55 : 10;
+      const phaseSpan = twoPassFourK ? 12 : 15;
+      task.progress = Math.max(phaseStart, Math.round(phaseStart + (task.externalTasks.length / Math.max(1, jobs.length)) * phaseSpan));
+      refreshTaskGenerationUI(task);
+      const payload = await buildKieTaskPayload(task, product, view.id, phase === 'final' && twoPassFourK
+        ? {
+            resolution: '4K',
+            prompt: whiteNativeFourKRefinePrompt,
+            images: [{ url: draftUrl, fileName: `${product.sku || 'product'}-${view.id}-clean-2k.png`, role: 'product', referenceView: view.id }]
+          }
+        : {
+            resolution: submittedResolution,
+            poseId: view.poseId,
+            shotLabel: view.label,
+            shotPrompt: view.prompt,
+            framing: view.framing,
+            hoodWear: view.hoodWear,
+            continuityUrl,
+            moduleLabel: view.title || view.label,
+            moduleOrder: view.order,
+            prompt: task.type === '产品详情页' ? buildProductDetailModulePrompt(task.prompt, view, task) : undefined
+          });
+      const remote = await window.KieClient.createTask(payload);
+      task.externalTasks.push({
+        taskId: remote.taskId,
+        productId: product.id,
+        sku: product.sku || task.sku,
+        view: view.id,
+        viewLabel: view.label,
+        tryonShotSetId: sequentialTryon ? task.tryonShotSet || 'closed' : '',
+        submittedTryonZipper: sequentialTryon ? task.tryonZipper || tryonShotSet(task.tryonShotSet).zipper : '',
+        generationPhase: phase,
+        submittedModel: remote.model || task.kieModelId,
+        submittedResolution: remote.resolution || submittedResolution,
+        submittedAspectRatio: remote.aspectRatio || task.ratio,
+        submittedOutputFormat: remote.outputFormat || String(task.format || 'PNG').toLowerCase(),
+        tryonContinuityMode: sequentialTryon ? 'first-shot-anchor' : '',
+        continuityAnchorTaskId: continuityUrl ? firstResult?.taskId || '' : '',
+        state: 'waiting',
+        resultUrls: []
+      });
+      persistProduction();
+      if (sequentialTryon) break;
+    }
+    task.note = phase === 'base'
+      ? `已提交 ${task.externalTasks.length} 个 2K 纯净底稿任务，完成后将自动进入原生 4K 定稿。`
+      : sequentialTryon
+        ? `已提交 ${task.externalTasks.length} / ${jobs.length} 个上身镜头。首张作为定妆参考，后续镜头将依次继承整套服装。`
+        : `已提交 ${task.externalTasks.length} 个${twoPassFourK ? '原生 4K 定稿' : ` Kie.ai ${kieModelOption(task.kieModelId).label}`}任务，正在等待结果。`;
+    task.events = [
+      ...(task.events || []).filter(event => event.state !== 'is-current'),
+      { title: `${task.externalTasks.length} 个${phase === 'base' ? ' 2K 纯净底稿' : twoPassFourK ? '原生 4K 定稿' : ' Kie.ai'}任务已提交`, time: '刚刚', state: 'is-done' },
+      { title: phase === 'base' ? '正在清除复杂原图的场景信息' : twoPassFourK ? 'Nano Banana Pro 正在生成原生 4K 定稿' : `${kieModelOption(task.kieModelId).label} 正在生成图片`, time: '当前节点', state: 'is-current' }
+    ];
+    task.progress = Math.max(phase === 'base' ? 20 : twoPassFourK ? 60 : 20, task.progress);
+    persistProduction();
+    scheduleKiePoll(task, 1000);
+  } catch (error) {
+    failKieGeneration(task, error);
+  }
+}
+
+function startNativeFourKFinalPass(task) {
+  const drafts = task.externalTasks || [];
+  const missingDraft = drafts.find(remote => remote.state !== 'success' || !remote.resultUrls?.length);
+  if (missingDraft) return failKieGeneration(task, new Error(`${missingDraft.viewLabel || '商品'}的 2K 纯净底稿不可用，无法进入原生 4K 定稿。`));
+  task.baseExternalTasks = drafts.map(remote => ({ ...remote }));
+  task.externalTasks = [];
+  task.fourKPhase = 'final';
+  task.progress = 55;
+  task.outputs = `0 / ${task.baseExternalTasks.length}`;
+  task.updated = '刚刚';
+  task.note = '2K 纯净底稿已完成。原始场景图已从链路中移除，正在仅使用纯净底稿生成 Nano Banana Pro 原生 4K。';
+  task.events = [
+    ...(task.events || []).filter(event => event.state !== 'is-current'),
+    { title: `${task.baseExternalTasks.length} 张 2K 纯净底稿已完成`, time: '刚刚', state: 'is-done' },
+    { title: '原始场景图已隔离，正在提交原生 4K 定稿', time: '当前节点', state: 'is-current' }
+  ];
+  persistProduction('任务', '进入原生 4K 定稿', task.batch, {
+    taskId: task.id,
+    draftTaskIds: task.baseExternalTasks.map(remote => remote.taskId)
+  });
+  refreshTaskGenerationUI(task);
+  return startKieGeneration(task);
+}
+
+function completeKieGeneration(task) {
+  const regeneration = task.singleRegeneration;
+  const groupMap = new Map();
+  (task.externalTasks || []).forEach(remote => {
+    const productId = remote.productId || 'uploaded-source';
+    if (!groupMap.has(productId)) groupMap.set(productId, { productId, sku: remote.sku || task.sku, images: [], viewLabels: [] });
+    const group = groupMap.get(productId);
+    (remote.resultUrls || []).forEach((url, index) => {
+      group.images.push(url);
+      group.viewLabels.push(index ? `${remote.viewLabel || '效果'} ${index + 1}` : (remote.viewLabel || '上身效果'));
+    });
+  });
+  const groups = [...groupMap.values()].filter(group => group.images.length).map(group => ({ ...group, candidateCount: group.images.length }));
+  if (!groups.length) return failKieGeneration(task, new Error('Kie.ai 返回成功，但没有生成图片地址'));
+  task.generatedOutputsByProduct = groups;
+  task.candidatesPerProduct = Math.max(1, ...groups.map(group => group.images.length));
+  task.candidateCount = groups.reduce((count, group) => count + group.images.length, 0);
+  task.outputImage = groups[0].images[0];
+  task.outputs = `${task.candidateCount} / ${task.candidateCount}`;
+  if (regeneration) {
+    task.kieHistoricalCreditsConsumed = Number(task.kieHistoricalCreditsConsumed || 0) + Number(regeneration.previousRemote?.creditsConsumed || 0);
+  }
+  task.kieCreditsConsumed = Number(task.kieHistoricalCreditsConsumed || 0) + [...(task.baseExternalTasks || []), ...(task.externalTasks || [])]
+    .reduce((sum, remote) => sum + Number(remote.creditsConsumed || 0), 0);
+  if (regeneration) {
+    const regeneratedGroup = groups.find(group => (group.productId || 'uploaded-source') === regeneration.productId);
+    const regeneratedImage = regeneratedGroup?.images?.[regeneration.candidateIndex];
+    const selectedIndex = task.selectedCandidates?.[regeneration.productId];
+    if (Number.isInteger(selectedIndex)) {
+      const selectedImage = regeneratedGroup?.images?.[selectedIndex];
+      if (selectedImage) task.outputImage = selectedImage;
+    }
+    if (regeneratedImage && selectedIndex === regeneration.candidateIndex) {
+      assetItems
+        .filter(asset => asset.taskId === task.id && (asset.productId || 'uploaded-source') === regeneration.productId)
+        .forEach(asset => { asset.image = regeneratedImage; });
+    }
+    task.status = regeneration.returnStatus || '待交付';
+    task.progress = 100;
+    task.updated = '刚刚';
+    task.error = '';
+    task.note = `${regeneration.label || '单张图片'}已重新生成，组内其它图片保持不变。`;
+    task.events = [
+      ...(task.events || []).filter(event => event.state !== 'is-current'),
+      { title: `${regeneration.label || '单张图片'}重新生成完成`, time: '刚刚', state: 'is-done' },
+      { title: '等待选图与交付确认', time: '当前节点', state: 'is-current' }
+    ];
+    delete task.singleRegeneration;
+    persistProduction('任务', '单张图片重新生成完成', task.batch, {
+      taskId: task.id,
+      productId: regeneration.productId,
+      candidateIndex: regeneration.candidateIndex
+    });
+    refreshTaskGenerationUI(task);
+    return showToast(`${regeneration.label || '图片'}已更新，其余图片保持不变`, 'circle-check');
+  }
+  completeTaskGeneration(task);
+}
+
+function readRemoteImageDimensions(url) {
+  return new Promise(resolve => {
+    const image = new Image();
+    const timeout = window.setTimeout(() => resolve({ width: 0, height: 0 }), 15000);
+    image.onload = () => {
+      window.clearTimeout(timeout);
+      resolve({ width: image.naturalWidth || 0, height: image.naturalHeight || 0 });
+    };
+    image.onerror = () => {
+      window.clearTimeout(timeout);
+      resolve({ width: 0, height: 0 });
+    };
+    image.src = url;
+  });
+}
+
+async function validateNativeFourK(task) {
+  const remotes = task.externalTasks || [];
+  const requestMismatch = remotes.find(remote =>
+    (remote.requestModel || remote.submittedModel) !== 'nano-banana-pro'
+    || (remote.requestResolution || remote.submittedResolution) !== '4K'
+  );
+  if (requestMismatch) {
+    failKieGeneration(task, new Error(`4K请求校验失败：Kie 实际收到的模型为 ${requestMismatch.requestModel || requestMismatch.submittedModel || '未知'}，分辨率为 ${requestMismatch.requestResolution || requestMismatch.submittedResolution || '未知'}。已阻止低分辨率结果进入交付。`));
+    return false;
+  }
+  const outputs = remotes.flatMap(remote => (remote.resultUrls || []).map(url => ({ remote, url })));
+  const dimensions = await Promise.all(outputs.map(async output => {
+    const inspected = output.remote.resultImages?.find(image => image.url === output.url);
+    if (inspected?.width && inspected?.height) {
+      return {
+        width: inspected.width,
+        height: inspected.height,
+        source: 'server',
+        error: '',
+      };
+    }
+    const browserSize = await readRemoteImageDimensions(output.url);
+    return {
+      ...browserSize,
+      source: 'browser',
+      error: inspected?.error || (!browserSize.width || !browserSize.height ? '浏览器加载图片失败或超过 15 秒' : ''),
+    };
+  }));
+  dimensions.forEach((size, index) => {
+    outputs[index].remote.actualDimensions = size.width && size.height ? `${size.width} × ${size.height} px` : `无法读取：${size.error || '未知原因'}`;
+  });
+  const unreadable = dimensions.findIndex(size => !size.width || !size.height);
+  if (unreadable >= 0) {
+    const output = outputs[unreadable];
+    const size = dimensions[unreadable];
+    const label = output?.remote?.viewLabel || `候选 ${unreadable + 1}`;
+    let host = '未知域名';
+    try {
+      host = new URL(output?.url || '').hostname || host;
+    } catch {
+      // The server diagnostic below already contains the useful URL error.
+    }
+    failKieGeneration(task, new Error(`Kie 已生成${label}，但无法读取图片文件头。任务 ID：${output?.remote?.taskId || '未知'}；结果域名：${host}；诊断：${size.error || '未知读取错误'}。这不是低分辨率结论，请检查结果地址是否过期或被图片源站拒绝访问。`));
+    return false;
+  }
+  const undersized = dimensions.findIndex(size => Math.max(size.width, size.height) < 3500);
+  if (undersized >= 0) {
+    const size = dimensions[undersized];
+    const label = outputs[undersized]?.remote?.viewLabel || `候选 ${undersized + 1}`;
+    failKieGeneration(task, new Error(`Kie 原生4K校验未通过：${label} 实际为 ${size.width || '?'} × ${size.height || '?'} px。系统不会使用插值或第三方放大，请重新生成原生4K。`));
+    return false;
+  }
+  task.actualDimensions = dimensions[0] ? `${dimensions[0].width} × ${dimensions[0].height} px` : '';
+  task.nativeFourKVerified = true;
+  return true;
+}
+
+function scheduleKiePoll(task, delay = 3000) {
+  if (!task || task.integration !== 'kie' || task.status !== '生成中' || scheduledKieTaskIds.has(task.id)) return;
+  scheduledKieTaskIds.add(task.id);
+  window.setTimeout(async () => {
+    scheduledKieTaskIds.delete(task.id);
+    if (task.status !== '生成中') return;
+    try {
+      if (!task.externalTasks?.length) return startKieGeneration(task);
+      const records = await Promise.all(task.externalTasks.map(remote => window.KieClient.getTask(remote.taskId)));
+      records.forEach((record, index) => {
+        Object.assign(task.externalTasks[index], record);
+      });
+      const failed = task.externalTasks.find(remote => remote.state === 'fail');
+      if (failed) return failKieGeneration(task, new Error(failed.failMsg || failed.failCode || 'Kie.ai 生成失败'));
+      const completed = task.externalTasks.filter(remote => remote.state === 'success' && remote.resultUrls?.length).length;
+      const expectedTotal = task.type === '模特图'
+        ? Math.max(tryonShotSet(task.tryonShotSet).shots.length * taskGenerationProducts(task).length, task.externalTasks.length)
+        : task.externalTasks.length;
+      const progressValues = task.externalTasks.map(remote => remote.state === 'success' ? 100 : remote.progress || (remote.state === 'generating' ? 60 : 30));
+      const remoteProgress = Math.round(progressValues.reduce((sum, value) => sum + value, 0) / Math.max(1, expectedTotal));
+      task.progress = usesCleanTwoPassFourK(task)
+        ? task.fourKPhase === 'base'
+          ? Math.max(20, Math.min(50, Math.round(15 + remoteProgress * .35)))
+          : Math.max(60, Math.min(99, Math.round(55 + remoteProgress * .44)))
+        : Math.max(20, Math.min(99, remoteProgress));
+      task.outputs = `${completed} / ${expectedTotal}`;
+      task.updated = '刚刚';
+      task.kiePollErrors = 0;
+      persistProduction();
+      refreshTaskGenerationUI(task);
+      if (completed === task.externalTasks.length) {
+        if (task.type === '模特图' && task.externalTasks.length < expectedTotal) return startKieGeneration(task);
+        if (usesCleanTwoPassFourK(task) && task.fourKPhase === 'base') return startNativeFourKFinalPass(task);
+        if (task.resolution === '4K' && !(await validateNativeFourK(task))) return;
+        return completeKieGeneration(task);
+      }
+      scheduleKiePoll(task, 3000);
+    } catch (error) {
+      task.kiePollErrors = Number(task.kiePollErrors || 0) + 1;
+      if (task.kiePollErrors >= 5) return failKieGeneration(task, error);
+      task.note = `查询 Kie.ai 状态暂时失败，正在重试（${task.kiePollErrors}/5）。`;
+      persistProduction();
+      scheduleKiePoll(task, 5000);
+    }
+  }, Math.max(0, delay));
+}
+
+function startTaskGeneration(task) {
+  if (task?.integration === 'kie') {
+    startKieGeneration(task);
+    return;
+  }
+  scheduleTaskSimulation(task);
+}
 
 function scheduleTaskSimulation(task) {
   if (!task || task.status !== '生成中' || task.paused || scheduledTaskIds.has(task.id)) return;
@@ -1940,10 +4394,12 @@ function completeTaskGeneration(task) {
   task.updated = '刚刚';
   task.autoAdvanceAt = null;
   const assetsCreated = createDeliveryAssets(task);
-  task.note = `AI 生成完成，已创建 ${assetsCreated} 个单品×渠道交付包，等待交付确认。`;
+  task.note = task.productDetailDemo
+    ? `模拟演示结果已完成，共生成 ${task.candidateCount} 个详情页模块，并创建 ${assetsCreated} 个模拟渠道交付包。`
+    : `AI 生成完成，已创建 ${assetsCreated} 个单品×渠道交付包，等待交付确认。`;
   task.events = [
-    ...task.events.filter(event => event.title !== 'AI 正在生成候选图'),
-    { title: 'AI 图片生成完成', time: '刚刚', state: 'is-done' },
+    ...(task.events || []).filter(event => event.state !== 'is-current'),
+    { title: task.productDetailDemo ? '模拟演示结果创建完成' : 'AI 图片生成完成', time: '刚刚', state: 'is-done' },
     { title: `已生成 ${assetsCreated} 个单品×渠道交付包`, time: '刚刚', state: 'is-done' },
     { title: '等待交付确认并归档', time: '当前节点', state: 'is-current' }
   ];
@@ -1951,7 +4407,7 @@ function completeTaskGeneration(task) {
   updateNavCounts();
   if (['tasks', 'dashboard', 'assets'].includes(state.view)) render();
   if (state.view === 'create' && state.activeCreateTaskId === task.id) refreshCreateResultWorkspace(task);
-  showToast(`${task.batch} 已完成生成，渠道交付包已创建`, 'package-check');
+  showToast(task.productDetailDemo ? `${task.batch} 模拟演示结果已创建` : `${task.batch} 已完成生成，渠道交付包已创建`, 'package-check');
 }
 
 function createDeliveryAssets(task) {
@@ -1965,7 +4421,7 @@ function createDeliveryAssets(task) {
     deliveryProducts.forEach((product, productIndex) => {
       if (assetItems.some(asset => asset.taskId === task.id && asset.channel === channel && (asset.productId || '') === (product.id || ''))) return;
       const sourceIds = [...new Set([...(task.sourceIds || []), ...(product.sourceIds || [])])];
-      const productOutput = generatedByProduct.get(product.id);
+      const productOutput = generatedByProduct.get(product.id) || generatedByProduct.get('uploaded-source');
       const image = productOutput?.images?.[0] || product.image || task.outputImage || task.image;
       assetItems.unshift({
         id: `asset-user-${Date.now()}-${channels.indexOf(channel)}-${productIndex}`,
@@ -1990,6 +4446,7 @@ function createDeliveryAssets(task) {
         model: task.model,
         fieldSnapshot: taskFieldSnapshot(task),
         outputImages: productOutput?.images || [image],
+        outputViewLabels: productOutput?.viewLabels || [],
         sourceIds,
         generationStatus: '已生成',
         deliveryStatus: '待交付',
@@ -2005,6 +4462,11 @@ function createDeliveryAssets(task) {
 
 function resumeTaskSimulations() {
   taskItems.filter(task => task.id.startsWith('task-user-') && task.status === '生成中').forEach(task => {
+    if (task.integration === 'kie') {
+      if (task.externalTasks?.length) scheduleKiePoll(task, 1000);
+      else startKieGeneration(task);
+      return;
+    }
     task.autoAdvanceAt ||= Date.now() + 900;
     scheduleTaskSimulation(task);
   });
@@ -2131,10 +4593,31 @@ function duplicateTask(taskId) {
   const source = taskItems.find(task => task.id === taskId);
   if (!source) return;
   const candidateCount = source.candidateCount || Number(source.outputs?.split('/')[1]?.trim()) || 6;
-  const copy = { ...source, id: `task-user-${Date.now()}`, batch: `KID-AI-0718-${25 + taskItems.filter(task => task.id.startsWith('task-user-')).length}`, name: `${source.name} · 复用`, status: '生成中', progress: 5, outputs: `0 / ${candidateCount}`, candidateCount, owner: '系统', created: '刚刚', updated: '刚刚', error: '', paused: false, autoAdvanceAt: Date.now() + 2200, events: [{ title: '基于历史字段创建同款任务', time: '刚刚', state: 'is-done' }, { title: '商品源图与字段快照已复用', time: '刚刚', state: 'is-done' }, { title: 'AI 正在生成候选图', time: '当前节点', state: 'is-current' }] };
+  const copy = {
+    ...source,
+    id: `task-user-${Date.now()}`,
+    batch: `KID-AI-0718-${25 + taskItems.filter(task => task.id.startsWith('task-user-')).length}`,
+    name: `${source.name} · 复用`,
+    status: '生成中',
+    progress: 5,
+    outputs: `0 / ${candidateCount}`,
+    candidateCount,
+    owner: '系统',
+    created: '刚刚',
+    updated: '刚刚',
+    error: '',
+    paused: false,
+    externalTasks: source.integration === 'kie' ? [] : source.externalTasks,
+    baseExternalTasks: source.integration === 'kie' ? [] : source.baseExternalTasks,
+    fourKPhase: usesCleanTwoPassFourK(source) ? 'base' : 'final',
+    nativeFourKVerified: false,
+    kiePollErrors: 0,
+    autoAdvanceAt: Date.now() + 2200,
+    events: [{ title: '基于历史字段创建同款任务', time: '刚刚', state: 'is-done' }, { title: '商品源图与字段快照已复用', time: '刚刚', state: 'is-done' }, { title: 'AI 正在生成候选图', time: '当前节点', state: 'is-current' }]
+  };
   taskItems.unshift(copy);
   persistProduction('任务', '复用字段创建同款任务', copy.batch, { taskId: copy.id, sourceTaskId: source.id, sku: copy.sku });
-  scheduleTaskSimulation(copy);
+  startTaskGeneration(copy);
   modalRoot.innerHTML = '';
   state.taskStatus = '全部';
   state.taskSearch = '';
@@ -2160,6 +4643,7 @@ function duplicateFromAsset(asset) {
     productImages: snapshot.productImages || [product?.image].filter(Boolean),
     originalImages: snapshot.originalImageCount ? [asset.sourceImage].filter(Boolean) : [],
     originalImageNames: snapshot.originalImageNames || [],
+    originalImageViews: snapshot.originalImageViews || [],
     originalImageCount: Number(snapshot.originalImageCount || 0),
     image: asset.sourceImage || product?.image || asset.image,
     outputImage: asset.image,
@@ -2227,6 +4711,59 @@ function deliverAsset(asset, action = '标记渠道交付') {
   persistProduction('资产', action, asset.batch || asset.id, { assetId: asset.id, taskId: asset.taskId, channel: asset.channel });
 }
 
+async function downloadResultImage(url, fileName, trigger, requireNativeFourK = false) {
+  if (!url) return showToast('当前图片没有可用的下载地址', 'image-off');
+  const originalHtml = trigger?.innerHTML;
+  if (trigger) {
+    trigger.disabled = true;
+    trigger.innerHTML = '<span>下载中</span>';
+  }
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const blob = await response.blob();
+    if (requireNativeFourK) {
+      const bitmap = await createImageBitmap(blob);
+      const width = bitmap.width;
+      const height = bitmap.height;
+      bitmap.close();
+      if (Math.max(width, height) < 3500) {
+        const error = new Error(`当前文件实际为 ${width} × ${height} px，不是原生4K`);
+        error.name = 'NativeFourKValidationError';
+        throw error;
+      }
+    }
+    const objectUrl = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = objectUrl;
+    anchor.download = fileName || 'generated-image.png';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    showToast(`已下载 ${fileName || '生成图片'}`, 'download');
+  } catch (error) {
+    if (error?.name === 'NativeFourKValidationError') {
+      return showToast(`${error.message}，已阻止下载，请重新生成`, 'triangle-alert');
+    }
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.target = '_blank';
+    anchor.rel = 'noopener';
+    anchor.download = fileName || 'generated-image.png';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    showToast('图片源站限制直接下载，已打开原图，请在新页面保存', 'external-link');
+  } finally {
+    if (trigger) {
+      trigger.disabled = false;
+      trigger.innerHTML = originalHtml;
+      refreshIcons();
+    }
+  }
+}
+
 document.querySelector('.sidebar').addEventListener('click', event => {
   const nav = event.target.closest('[data-view]');
   if (nav) {
@@ -2248,6 +4785,34 @@ document.addEventListener('click', event => {
   if (action === 'close-modal' && event.target.closest('[data-modal-content]') && !event.target.closest('.modal-close') && !event.target.closest('.modal-foot')) return;
   if (!canPerformAction(action)) return showToast('当前角色没有执行该操作的权限', 'shield-alert');
 
+  if (action === 'download-result-image') {
+    return downloadResultImage(
+      decodeURIComponent(actionTarget.dataset.url || ''),
+      actionTarget.dataset.filename || 'generated-image.png',
+      actionTarget,
+      actionTarget.dataset.requireNativeFourK === 'true'
+    );
+  }
+  if (action === 'revalidate-kie-results') {
+    const task = taskItems.find(item => item.id === actionTarget.dataset.id);
+    if (!task?.externalTasks?.length) return showToast('当前任务没有可重新校验的 Kie 结果', 'triangle-alert');
+    Object.assign(task, {
+      status: '生成中',
+      progress: 96,
+      error: '',
+      updated: '刚刚',
+      kiePollErrors: 0,
+      nativeFourKVerified: false,
+      events: [
+        ...(task.events || []).filter(event => event.state !== 'is-current'),
+        { title: '正在通过服务端重新读取现有结果尺寸', time: '当前节点', state: 'is-current' }
+      ]
+    });
+    persistProduction('任务', '重新校验 Kie 现有结果', task.batch, { taskId: task.id });
+    refreshTaskGenerationUI(task);
+    scheduleKiePoll(task, 0);
+    return showToast('正在重新校验现有结果，不会重复生成或扣除生图费用', 'scan-search');
+  }
   const routes = { 'go-dashboard': 'dashboard', 'go-review': 'review', 'go-assets': 'assets', 'show-all-tasks': 'tasks' };
   if (routes[action]) return setView(routes[action]);
   if (action === 'user-menu') return openIdentityMenu();
@@ -2269,15 +4834,35 @@ document.addEventListener('click', event => {
     state.activeCreateTaskId = '';
     state.createResultProductId = '';
     state.createResultCandidateIndex = 0;
+    state.tryonShotSetDraftTaskId = '';
     return setView('create');
   }
   if (action === 'preview-create-mode') return openCreateModePreview(actionTarget.dataset.mode);
+  if (action === 'preview-result-image') {
+    return openResultImagePreview(
+      actionTarget.dataset.taskId,
+      actionTarget.dataset.productId,
+      Number(actionTarget.dataset.index || 0),
+      actionTarget.dataset.kind || 'result'
+    );
+  }
+  if (action === 'preview-result-previous' || action === 'preview-result-next') {
+    const preview = modalRoot.querySelector('[data-result-preview]');
+    if (!preview) return;
+    const task = taskItems.find(item => item.id === preview.dataset.taskId);
+    const group = createResultGroups(task).find(item => (item.productId || 'uploaded-source') === (preview.dataset.productId || 'uploaded-source')) || createResultGroups(task)[0];
+    const total = preview.dataset.previewKind === 'source' ? 1 : Math.max(1, group?.images?.length || 1);
+    const delta = action === 'preview-result-next' ? 1 : -1;
+    const nextIndex = (Number(preview.dataset.previewIndex || 0) + delta + total) % total;
+    return openResultImagePreview(preview.dataset.taskId, preview.dataset.productId, nextIndex, preview.dataset.previewKind || 'result');
+  }
   if (action === 'choose-create-mode') {
     if (!createModes.some(mode => mode.id === actionTarget.dataset.mode)) return;
     state.createMode = actionTarget.dataset.mode;
     state.activeCreateTaskId = '';
     state.createResultProductId = '';
     state.createResultCandidateIndex = 0;
+    state.tryonShotSetDraftTaskId = '';
     return setView('create');
   }
   if (action === 'reset-create-mode') {
@@ -2285,7 +4870,25 @@ document.addEventListener('click', event => {
     state.activeCreateTaskId = '';
     state.createResultProductId = '';
     state.createResultCandidateIndex = 0;
+    state.tryonShotSetDraftTaskId = '';
     return setView('create');
+  }
+  if (action === 'reset-generation-prompt') {
+    const mode = activeCreateMode();
+    const promptField = document.getElementById('task-generation-prompt');
+    if (!mode || !promptField) return;
+    const prompt = mode.id === 'tryon'
+      ? applyTryonSettingsToPrompt(defaultGenerationPrompt(mode), selectedTryonPresentation())
+      : defaultGenerationPrompt(mode);
+    state.generationPrompts[mode.id] = prompt;
+    promptField.value = prompt;
+    const count = document.getElementById('generation-prompt-count');
+    if (count) count.textContent = String(prompt.length);
+    updateCompletePromptPreview();
+    return showToast('已恢复当前功能的默认提示词', 'rotate-ccw');
+  }
+  if (action === 'load-product-detail-demo') {
+    return loadProductDetailDemoData();
   }
   if (action === 'clear-products') {
     const prefix = actionTarget.dataset.prefix || 'task';
@@ -2299,9 +4902,56 @@ document.addEventListener('click', event => {
     refreshIcons();
     return;
   }
+  if (action === 'clear-detail-reference') {
+    const role = String(actionTarget.dataset.role || '');
+    if (!['garment', 'material', 'template'].includes(role)) return;
+    const key = `detail${role[0].toUpperCase()}${role.slice(1)}Image`;
+    state[key] = '';
+    state[`${key}Name`] = '';
+    const currentTask = activeCreateTask();
+    if (currentTask?.type === '详情图') {
+      currentTask[key] = '';
+      currentTask[`${key}Name`] = '';
+    }
+    const section = document.getElementById('detail-workflow-inputs');
+    if (section) section.outerHTML = renderDetailWorkflowInputs(currentTask);
+    updateCreateSummary();
+    refreshIcons();
+    return showToast('已清除该参考图', 'trash-2');
+  }
+  if (action === 'clear-product-detail-asset') {
+    const group = PRODUCT_DETAIL_UPLOAD_GROUPS.find(item => item.id === actionTarget.dataset.group);
+    const index = Math.max(0, Number(actionTarget.dataset.index || 0));
+    if (!group) return;
+    const key = `productDetail${group.id[0].toUpperCase()}${group.id.slice(1)}Images`;
+    const nameKey = `${key}Names`;
+    const value = productDetailAssetValue(group.id);
+    state[key] = [...value.images];
+    state[nameKey] = [...value.names];
+    state[key].splice(index, 1);
+    state[nameKey].splice(index, 1);
+    const currentTask = activeCreateTask();
+    if (currentTask?.type === '产品详情页') {
+      currentTask[key] = [...state[key]];
+      currentTask[nameKey] = [...state[nameKey]];
+    }
+    const planner = document.getElementById('product-detail-page-planner');
+    if (planner) planner.outerHTML = renderProductDetailPagePlanner(currentTask);
+    updateCreateSummary();
+    refreshIcons();
+    return showToast(`已移除${group.label}中的一张图片`, 'trash-2');
+  }
   if (action === 'clear-original-images') {
     state.originalImages = [];
     state.originalImageNames = [];
+    state.originalImageViews = [];
+    const currentTask = activeCreateTask();
+    if (currentTask && ['白底图', '模特图', '产品详情页'].includes(currentTask.type)) {
+      currentTask.originalImages = [];
+      currentTask.originalImageNames = [];
+      currentTask.originalImageViews = [];
+      currentTask.originalImageCount = 0;
+    }
     const prefix = actionTarget.dataset.prefix || 'task';
     const field = document.querySelector(`[data-original-upload-field="${prefix}"]`);
     if (field) field.outerHTML = renderOriginalUpload(prefix);
@@ -2329,7 +4979,9 @@ document.addEventListener('click', event => {
     const products = selectedCreateProducts();
     const workflow = document.getElementById('task-workflow')?.value || '全渠道主图变体';
     const governance = workflowGovernance(workflow);
-    const draft = { productIds: products.map(product => product.id), skus: products.map(product => product.sku), name: document.getElementById('task-name')?.value.trim(), type: document.getElementById('task-type')?.value, template: document.getElementById('task-template')?.value, targetChannels: selectedTargetChannels('task'), ratio: document.getElementById('task-ratio')?.value, dimensions: document.getElementById('task-dimensions')?.value, workflow, reviewPolicy: governance.reviewPolicy, archiveRule: governance.archiveRule, savedAt: new Date().toISOString() };
+    const modelId = document.getElementById('task-model')?.value || '';
+    const resolution = document.getElementById('task-resolution')?.value || '';
+    const draft = { productIds: products.map(product => product.id), skus: products.map(product => product.sku), name: document.getElementById('task-name')?.value.trim(), type: document.getElementById('task-type')?.value, template: document.getElementById('task-template')?.value, targetChannels: selectedTargetChannels('task'), ratio: document.getElementById('task-ratio')?.value, dimensions: modelId ? kieOutputSpec(modelId, resolution) : document.getElementById('task-dimensions')?.value, modelId, resolution, fourKStrategy: document.getElementById('task-four-k-strategy')?.value || 'direct', format: document.getElementById('task-format')?.value, workflow, reviewPolicy: governance.reviewPolicy, archiveRule: governance.archiveRule, savedAt: new Date().toISOString() };
     if (productionStore) { productionStore.set('taskDraft', draft); productionStore.record('任务', '保存生成字段草稿', products.length ? `${products.length} 件单品` : '未关联单品', draft); }
     return showToast('生成字段草稿已保存', 'save');
   }
@@ -2386,6 +5038,40 @@ document.addEventListener('click', event => {
     state.createProductId = state.createProductIds[0] || '';
     state.originalImages = [...(task.originalImages || [])];
     state.originalImageNames = [...(task.originalImageNames || [])];
+    state.originalImageViews = (task.originalImageViews || []).length
+      ? [...task.originalImageViews]
+      : state.originalImageNames.map((name, index) => inferProductReferenceView(name, index));
+    state.tryonWhiteSourceId = task.tryonWhiteSourceId || '';
+    state.tryonShotSet = task.tryonShotSet || 'closed';
+    state.tryonShotSetDraftTaskId = '';
+    state.tryonFit = task.tryonFit || state.tryonFit;
+    state.tryonLength = task.tryonLength || state.tryonLength;
+    state.tryonZipper = task.tryonZipper || 'preserve';
+    state.tryonExpression = task.tryonExpression || state.tryonExpression;
+    state.tryonLighting = task.tryonLighting || state.tryonLighting;
+    state.tryonStyling = task.tryonStyling || state.tryonStyling;
+    state.garmentStructure = task.garmentStructure || task.hoodType || state.garmentStructure;
+    state.garmentVolume = task.garmentVolume || state.garmentVolume;
+    state.whiteViewSet = task.whiteViewSet || state.whiteViewSet;
+    state.whiteSubjectScale = task.whiteSubjectScale || state.whiteSubjectScale;
+    state.detailGarmentImage = task.detailGarmentImage || '';
+    state.detailGarmentImageName = task.detailGarmentImageName || '';
+    state.detailMaterialImage = task.detailMaterialImage || '';
+    state.detailMaterialImageName = task.detailMaterialImageName || '';
+    state.detailTemplateImage = task.detailTemplateImage || '';
+    state.detailTemplateImageName = task.detailTemplateImageName || '';
+    state.detailFocus = task.detailFocus || 'template';
+    PRODUCT_DETAIL_UPLOAD_GROUPS.forEach(group => {
+      const key = `productDetail${group.id[0].toUpperCase()}${group.id.slice(1)}Images`;
+      const nameKey = `${key}Names`;
+      state[key] = [...(task[key] || [])];
+      state[nameKey] = [...(task[nameKey] || [])];
+    });
+    state.productDetailModuleIds = [...(task.productDetailModuleIds || PRODUCT_DETAIL_MODULES.map(item => item.id))];
+    state.productDetailSellingPoints = task.productDetailSellingPoints || '';
+    state.productDetailFacts = task.productDetailFacts || '';
+    state.productDetailSizeNotes = task.productDetailSizeNotes || '';
+    if (task.kieModelId) state.kieModelByMode[mode.id] = task.kieModelId;
     state.createDigitalModelId = task.digitalModelId || state.createDigitalModelId;
     state.createPoseId = task.poseId || state.createPoseId;
     state.createSceneId = task.sceneAssetId || state.createSceneId;
@@ -2403,6 +5089,14 @@ document.addEventListener('click', event => {
     state.createResultProductId = actionTarget.dataset.productId || state.createResultProductId;
     state.createResultCandidateIndex = Math.max(0, Number(actionTarget.dataset.index || 0));
     return refreshCreateResultWorkspace();
+  }
+  if (action === 'regenerate-result-image') {
+    const task = taskItems.find(item => item.id === actionTarget.dataset.taskId);
+    return regenerateKieResultImage(
+      task,
+      actionTarget.dataset.productId || 'uploaded-source',
+      Math.max(0, Number(actionTarget.dataset.index || 0))
+    );
   }
   if (action === 'create-result-select') {
     const task = taskItems.find(item => item.id === actionTarget.dataset.taskId);
@@ -2423,7 +5117,7 @@ document.addEventListener('click', event => {
     });
     persistProduction('任务', '选择生成候选图', task.batch, { taskId: task.id, productId, candidateIndex });
     refreshCreateResultWorkspace(task);
-    return showToast(`候选 ${candidateIndex + 1} 已选为成品`, 'circle-check');
+    return showToast(`${group?.viewLabels?.[candidateIndex] || `候选 ${candidateIndex + 1}`}已设为成品封面`, 'circle-check');
   }
   if (action === 'create-result-delivery') {
     const taskId = actionTarget.dataset.taskId || '';
@@ -2436,13 +5130,46 @@ document.addEventListener('click', event => {
   if (action === 'clear-selection') { state.selectedTasks.clear(); return render(); }
   if (action === 'bulk-pause') {
     let changed = 0;
-    taskItems.forEach(task => { if (state.selectedTasks.has(task.id) && task.status === '生成中') { task.paused = true; changed += 1; } });
+    let remoteSkipped = 0;
+    taskItems.forEach(task => {
+      if (!state.selectedTasks.has(task.id) || task.status !== '生成中') return;
+      if (task.integration === 'kie') {
+        remoteSkipped += 1;
+        return;
+      }
+      task.paused = true;
+      changed += 1;
+    });
     if (changed) persistProduction('任务', '批量暂停生成任务', `${changed} 个任务`);
-    state.selectedTasks.clear(); render(); return showToast(changed ? `已暂停 ${changed} 个生成任务` : '所选任务中没有生成中任务', changed ? 'pause' : 'info');
+    state.selectedTasks.clear();
+    render();
+    return showToast(
+      changed ? `已暂停 ${changed} 个任务${remoteSkipped ? `；${remoteSkipped} 个 Kie.ai 远端任务继续生成` : ''}` : (remoteSkipped ? 'Kie.ai 远端任务提交后无法暂停' : '所选任务中没有生成中任务'),
+      changed ? 'pause' : 'info'
+    );
   }
   if (action === 'bulk-retry') {
     let changed = 0;
-    taskItems.forEach(task => { if (state.selectedTasks.has(task.id) && task.status === '异常') { Object.assign(task, { status: '生成中', progress: 12, outputs: `0 / ${task.candidateCount || 6}`, error: '', updated: '刚刚', paused: false, autoAdvanceAt: Date.now() + 2200, events: [...(task.events || []), { title: '异常任务已重新进入生成队列', time: '刚刚', state: 'is-current' }] }); scheduleTaskSimulation(task); changed += 1; } });
+    taskItems.forEach(task => {
+      if (!state.selectedTasks.has(task.id) || task.status !== '异常') return;
+      Object.assign(task, {
+        status: '生成中',
+        progress: 12,
+        outputs: `0 / ${task.integration === 'kie' ? Math.max(1, task.outputProducts?.length || 1) : (task.candidateCount || 6)}`,
+        error: '',
+        updated: '刚刚',
+        paused: false,
+        autoAdvanceAt: Date.now() + 2200,
+        externalTasks: task.integration === 'kie' ? [] : task.externalTasks,
+        baseExternalTasks: task.integration === 'kie' ? [] : task.baseExternalTasks,
+        fourKPhase: usesCleanTwoPassFourK(task) ? 'base' : 'final',
+        kiePollErrors: 0,
+        nativeFourKVerified: false,
+        events: [...(task.events || []).filter(event => event.state !== 'is-current'), { title: '异常任务已重新进入生成队列', time: '刚刚', state: 'is-current' }]
+      });
+      startTaskGeneration(task);
+      changed += 1;
+    });
     if (changed) persistProduction('任务', '批量重试异常任务', `${changed} 个任务`);
     state.selectedTasks.clear(); render(); return showToast(changed ? `已重试 ${changed} 个异常任务` : '所选任务中没有异常任务', changed ? 'rotate-ccw' : 'info');
   }
@@ -2450,6 +5177,7 @@ document.addEventListener('click', event => {
   if (action === 'pause-task') {
     const task = taskItems.find(item => item.id === actionTarget.dataset.id);
     if (!task) return;
+    if (task.integration === 'kie') return showToast('Kie.ai 任务提交后由远端继续执行，暂不支持暂停', 'info');
     task.paused = !task.paused;
     task.updated = '刚刚';
     task.events = [...(task.events || []), { title: task.paused ? '生成任务已人工暂停' : '生成任务已继续执行', time: '刚刚', state: task.paused ? 'is-current' : 'is-done' }];
@@ -2462,9 +5190,102 @@ document.addEventListener('click', event => {
   if (action === 'retry-task') {
     const task = taskItems.find(item => item.id === actionTarget.dataset.id);
     if (!task) return;
-    Object.assign(task, { status: '生成中', progress: 12, outputs: `0 / ${task.candidateCount || 6}`, error: '', updated: '刚刚', paused: false, autoAdvanceAt: Date.now() + 2200, events: [...(task.events || []), { title: '已修正异常并重新进入生成队列', time: '刚刚', state: 'is-current' }] });
+    const requestedTryonShotSet = task.type === '模特图' ? selectedTryonShotSet(task) : null;
+    const tryonShotSetChanged = task.type === '模特图'
+      && requestedTryonShotSet.id !== (task.tryonShotSet || 'closed');
+    const retryTryonViewIds = task.type === '模特图'
+      ? new Set(requestedTryonShotSet.shots.map(shot => shot.id))
+      : null;
+    const resumableExternalTasks = task.integration === 'kie'
+      ? (task.type === '模特图' ? [] : (tryonShotSetChanged ? [] : (task.externalTasks || []).filter(remote =>
+          remote?.taskId
+          && !['fail', 'failed'].includes(String(remote.state || '').toLowerCase())
+          && (task.type !== '模特图' || remote.tryonContinuityMode === 'first-shot-anchor')
+          && (task.type !== '模特图' || !remote.tryonShotSetId || remote.tryonShotSetId === task.tryonShotSet)
+          && (task.type !== '模特图' || retryTryonViewIds.has(remote.view))
+        )))
+      : task.externalTasks;
+    const retryRequiresNativeFourK = task.integration === 'kie' && task.type === '白底图' && task.resolution === '4K';
+    const rawEditedPrompt = document.getElementById('task-generation-prompt')?.value.trim();
+    const editedPrompt = task.type === '白底图' ? sanitizeWhiteGenerationPrompt(rawEditedPrompt) : rawEditedPrompt;
+    if (task.integration === 'kie' && editedPrompt && task.type !== '模特图') task.prompt = editedPrompt;
+    if (task.integration === 'kie') {
+      task.kieModelId = task.type === '模特图'
+        ? identityPreservingKieModel
+        : (document.getElementById('task-model')?.value || task.kieModelId || 'nano-banana-pro');
+      task.resolution = task.type === '模特图'
+        ? 'default'
+        : retryRequiresNativeFourK
+          ? '4K'
+          : (document.getElementById('task-resolution')?.value || task.resolution || (task.kieModelId === 'nano-banana-pro' ? '2K' : 'default'));
+      if (task.type !== '模特图' && task.resolution === '4K') task.kieModelId = 'nano-banana-pro';
+      task.fourKStrategy = task.type === '白底图' && task.resolution === '4K'
+        ? (document.getElementById('task-four-k-strategy')?.value || task.fourKStrategy || state.fourKStrategy || 'clean-two-pass')
+        : 'direct';
+      task.ratio = document.getElementById('task-ratio')?.value || task.ratio || '1:1';
+      task.format = task.kieModelId === 'gpt-image-2-image-to-image' ? 'PNG' : (document.getElementById('task-format')?.value || task.format || 'PNG');
+      task.dimensions = kieOutputSpec(task.kieModelId, task.resolution);
+      task.model = `Kie.ai · ${kieModelOption(task.kieModelId).label}`;
+    }
+    if (['白底图', '模特图'].includes(task.type)) {
+      task.garmentStructure = document.getElementById('task-garment-structure')?.value || state.garmentStructure || task.garmentStructure || task.hoodType || 'reference';
+      task.hoodType = task.garmentStructure;
+      task.garmentVolume = document.getElementById('task-garment-volume')?.value || state.garmentVolume || task.garmentVolume || 'reference';
+    }
+    if (task.type === '白底图') {
+      const viewSet = selectedWhiteViewSet(task);
+      task.originalImageViews = (task.originalImages || []).map((_, index) => state.originalImageViews?.[index] || task.originalImageViews?.[index] || inferProductReferenceView(task.originalImageNames?.[index], index));
+      task.whiteViewSet = viewSet.id;
+      task.whiteViewSetLabel = viewSet.label;
+      task.whiteSubjectScale = document.getElementById('task-white-subject-scale')?.value || state.whiteSubjectScale || task.whiteSubjectScale || '74';
+      task.subjectScale = `${task.whiteSubjectScale}%`;
+      task.composition = viewSet.label;
+      task.prompt = editedPrompt || task.prompt || defaultGenerationPrompt(activeCreateMode());
+      task.candidatesPerProduct = viewSet.views.length;
+      task.candidateCount = viewSet.views.length * Math.max(1, taskGenerationProducts(task).length);
+    }
+    if (task.type === '模特图') {
+      const presentation = selectedTryonPresentation(task);
+      const shotSet = requestedTryonShotSet;
+      const whiteReference = selectedTryonWhiteReference(task);
+      task.tryonShotSet = shotSet.id;
+      task.tryonShotSetLabel = shotSet.label;
+      task.tryonFit = presentation.fit.id;
+      task.tryonLength = presentation.length.id;
+      task.tryonZipper = presentation.zipper.id;
+      task.tryonExpression = presentation.expression.id;
+      task.tryonLighting = presentation.lighting.id;
+      task.tryonStyling = presentation.styling.id;
+      task.garmentStructure = presentation.structure.id;
+      task.hoodType = presentation.structure.id;
+      task.garmentVolume = presentation.volume.id;
+      task.prompt = applyTryonSettingsToPrompt(editedPrompt || task.prompt || defaultGenerationPrompt(activeCreateMode()), presentation);
+      task.tryonWhiteSourceId = whiteReference?.id || '';
+      task.tryonWhiteSourceName = whiteReference?.name || '';
+      task.tryonReferenceImages = whiteReference?.views?.map(view => view.image) || [];
+      task.tryonReferenceLabels = whiteReference?.views?.map(view => view.label) || [];
+      task.candidatesPerProduct = shotSet.shots.length;
+      task.candidateCount = shotSet.shots.length * Math.max(1, taskGenerationProducts(task).length);
+      state.tryonShotSetDraftTaskId = '';
+    }
+    Object.assign(task, {
+      status: '生成中',
+      progress: 12,
+      outputs: `${resumableExternalTasks?.filter(remote => remote.state === 'success' && remote.resultUrls?.length).length || 0} / ${task.candidateCount || 1}`,
+      error: '',
+      updated: '刚刚',
+      paused: false,
+      autoAdvanceAt: Date.now() + 2200,
+      externalTasks: task.integration === 'kie' ? resumableExternalTasks : task.externalTasks,
+      baseExternalTasks: task.integration === 'kie' && task.type !== '模特图' ? [] : task.baseExternalTasks,
+      fourKPhase: usesCleanTwoPassFourK(task) ? 'base' : 'final',
+      kiePollErrors: 0,
+      tryonShotSetChanged: false,
+      nativeFourKVerified: false,
+      events: [...(task.events || []).filter(event => event.state !== 'is-current'), { title: '已修正异常并重新进入生成队列', time: '刚刚', state: 'is-current' }]
+    });
     persistProduction('任务', '重试异常任务', task.batch, { taskId: task.id });
-    scheduleTaskSimulation(task);
+    startTaskGeneration(task);
     if (state.view === 'create' && state.activeCreateTaskId === task.id) refreshCreateResultWorkspace(task);
     else {
       render();
@@ -2643,15 +5464,114 @@ document.addEventListener('click', event => {
 });
 
 document.addEventListener('change', async event => {
-  if (event.target.matches('[data-original-upload]')) {
-    const prefix = event.target.dataset.originalUpload || 'task';
-    const files = [...(event.target.files || [])].slice(0, 6);
-    const invalid = files.find(file => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024);
+  if (event.target.matches('[data-product-detail-upload]')) {
+    const group = PRODUCT_DETAIL_UPLOAD_GROUPS.find(item => item.id === event.target.dataset.productDetailUpload);
+    const selectedFiles = [...(event.target.files || [])];
+    if (!group || !selectedFiles.length) return;
+    const invalid = selectedFiles.find(file => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024);
     if (invalid) {
       event.target.value = '';
       return showToast('仅支持 JPG、PNG、WEBP，且单张不超过 8 MB', 'image-off');
     }
-    if (!files.length) return;
+    const key = `productDetail${group.id[0].toUpperCase()}${group.id.slice(1)}Images`;
+    const nameKey = `${key}Names`;
+    const value = productDetailAssetValue(group.id);
+    const capacity = group.max - value.images.length;
+    if (capacity <= 0) {
+      event.target.value = '';
+      return showToast(`${group.label}最多上传 ${group.max} 张`, 'image-off');
+    }
+    const files = selectedFiles.slice(0, capacity);
+    try {
+      const newImages = await Promise.all(files.map(file => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      })));
+      state[key] = [...value.images, ...newImages];
+      state[nameKey] = [...value.names, ...files.map(file => file.name)];
+      const currentTask = activeCreateTask();
+      if (currentTask?.type === '产品详情页') {
+        currentTask[key] = [...state[key]];
+        currentTask[nameKey] = [...state[nameKey]];
+      }
+      const planner = document.getElementById('product-detail-page-planner');
+      if (planner) planner.outerHTML = renderProductDetailPagePlanner(currentTask);
+      updateCreateSummary();
+      refreshIcons();
+      return showToast(selectedFiles.length > files.length ? `已添加 ${files.length} 张，${group.label}最多 ${group.max} 张` : `${group.label}已添加 ${files.length} 张`, 'images');
+    } catch {
+      return showToast(`${group.label}读取失败，请重新选择文件`, 'triangle-alert');
+    }
+  }
+  if (event.target.matches('[data-detail-reference-upload]')) {
+    const role = String(event.target.dataset.detailReferenceUpload || '');
+    const file = event.target.files?.[0];
+    if (!['garment', 'material', 'template'].includes(role) || !file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
+      event.target.value = '';
+      return showToast('仅支持 JPG、PNG、WEBP，且单张不超过 8 MB', 'image-off');
+    }
+    try {
+      const image = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+      const key = `detail${role[0].toUpperCase()}${role.slice(1)}Image`;
+      state[key] = image;
+      state[`${key}Name`] = file.name;
+      const currentTask = activeCreateTask();
+      if (currentTask?.type === '详情图') {
+        currentTask[key] = image;
+        currentTask[`${key}Name`] = file.name;
+      }
+      const section = document.getElementById('detail-workflow-inputs');
+      if (section) section.outerHTML = renderDetailWorkflowInputs(currentTask);
+      updateCreateSummary();
+      refreshIcons();
+      return showToast(`${({ garment: '服装模特图', material: '布料材质图', template: '细节模板图' })[role]}已载入`, 'image-check');
+    } catch {
+      return showToast('参考图读取失败，请重新选择文件', 'triangle-alert');
+    }
+  }
+  if (event.target.matches('[data-original-image-view-index]')) {
+    const index = Math.max(0, Number(event.target.dataset.originalImageViewIndex || 0));
+    state.originalImageViews ||= [];
+    state.originalImageViews[index] = event.target.value;
+    const currentTask = activeCreateTask();
+    if (currentTask?.originalImages?.[index]) {
+      currentTask.originalImageViews ||= [];
+      currentTask.originalImageViews[index] = event.target.value;
+      persistProduction('任务', '更新商品参考图视角', currentTask.batch, { taskId: currentTask.id, imageIndex: index, referenceView: event.target.value });
+    }
+    const field = event.target.closest('[data-original-upload-field]');
+    const prefix = field?.dataset.originalUploadField || 'task';
+    if (field) field.outerHTML = renderOriginalUpload(prefix);
+    updateCreateSummary();
+    refreshIcons();
+    return;
+  }
+  if (event.target.matches('[data-original-upload]')) {
+    const prefix = event.target.dataset.originalUpload || 'task';
+    const selectedFiles = [...(event.target.files || [])];
+    const invalid = selectedFiles.find(file => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024);
+    if (invalid) {
+      event.target.value = '';
+      return showToast('仅支持 JPG、PNG、WEBP，且单张不超过 8 MB', 'image-off');
+    }
+    if (!selectedFiles.length) return;
+    const existingImages = Array.isArray(state.originalImages) ? state.originalImages : [];
+    const existingNames = Array.isArray(state.originalImageNames) ? state.originalImageNames : [];
+    const existingViews = Array.isArray(state.originalImageViews) ? state.originalImageViews : [];
+    const capacity = MAX_ORIGINAL_IMAGES - existingImages.length;
+    if (capacity <= 0) {
+      event.target.value = '';
+      return showToast(`最多可上传 ${MAX_ORIGINAL_IMAGES} 张原图`, 'image-off');
+    }
+    const files = selectedFiles.slice(0, capacity);
     try {
       const images = await Promise.all(files.map(file => new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -2659,13 +5579,22 @@ document.addEventListener('change', async event => {
         reader.onerror = () => reject(reader.error);
         reader.readAsDataURL(file);
       })));
-      state.originalImages = images;
-      state.originalImageNames = files.map(file => file.name);
+      state.originalImages = [...existingImages, ...images];
+      state.originalImageNames = [...existingNames, ...files.map(file => file.name)];
+      state.originalImageViews = [...existingViews, ...files.map((file, index) => inferProductReferenceView(file.name, existingImages.length + index))];
+      const currentTask = activeCreateTask();
+      if (currentTask && ['白底图', '模特图', '产品详情页'].includes(currentTask.type)) {
+        currentTask.originalImages = [...state.originalImages];
+        currentTask.originalImageNames = [...state.originalImageNames];
+        currentTask.originalImageViews = [...state.originalImageViews];
+        currentTask.originalImageCount = currentTask.originalImages.length;
+        persistProduction('任务', '补充商品参考图', currentTask.batch, { taskId: currentTask.id, imageCount: currentTask.originalImageCount });
+      }
       const field = document.querySelector(`[data-original-upload-field="${prefix}"]`);
       if (field) field.outerHTML = renderOriginalUpload(prefix);
       updateCreateSummary();
       refreshIcons();
-      return showToast(`已上传 ${images.length} 张原图`, 'images');
+      return showToast(selectedFiles.length > files.length ? `已添加 ${images.length} 张原图，最多 ${MAX_ORIGINAL_IMAGES} 张` : `已添加 ${images.length} 张原图，共 ${state.originalImages.length} 张`, 'images');
     } catch (error) {
       return showToast('原图读取失败，请重新选择文件', 'triangle-alert');
     }
@@ -2703,10 +5632,126 @@ document.addEventListener('change', async event => {
     if (templateSelect) templateSelect.innerHTML = compatible.length ? compatible.map(item => `<option>${escapeHtml(item.title)}</option>`).join('') : '<option value="">当前类型暂无可用模板</option>';
     return;
   }
-  const createFields = ['task-type', 'task-template', 'task-channel', 'task-ratio', 'task-dimensions', 'task-format', 'task-workflow', 'task-digital-model', 'task-pose', 'task-scene-asset'];
+  if (event.target.name === 'task-tryon-shot-set') {
+    const shotSet = tryonShotSet(event.target.value);
+    const currentTask = activeCreateTask();
+    if (currentTask?.status === '生成中') {
+      render();
+      return showToast('当前任务正在生成，不能切换拍摄套组', 'lock-keyhole');
+    }
+    state.tryonShotSet = shotSet.id;
+    state.tryonShotSetDraftTaskId = currentTask?.id || 'new';
+    state.tryonZipper = shotSet.zipper;
+    const promptField = document.getElementById('task-generation-prompt');
+    const nextPrompt = applyTryonSettingsToPrompt(
+      promptField?.value || activeCreateTask()?.prompt || defaultGenerationPrompt(activeCreateMode()),
+      selectedTryonPresentation()
+    );
+    state.generationPrompts.tryon = nextPrompt;
+    render();
+    return showToast(`已选择${shotSet.label} · 尚未提交生成`, 'camera');
+  }
+  if (event.target.name === 'task-white-view-set') {
+    state.whiteViewSet = whiteViewSet(event.target.value).id;
+    updateCreateSummary();
+    return;
+  }
+  if (event.target.name === 'task-product-detail-module') {
+    state.productDetailModuleIds = [...document.querySelectorAll('input[name="task-product-detail-module"]:checked')].map(input => input.value);
+    const currentTask = activeCreateTask();
+    if (currentTask?.type === '产品详情页') {
+      currentTask.productDetailModuleIds = [...state.productDetailModuleIds];
+      currentTask.productDetailModuleLabels = PRODUCT_DETAIL_MODULES.filter(item => state.productDetailModuleIds.includes(item.id)).map(item => item.title);
+    }
+    const moduleCount = document.querySelector('.product-detail-module-head > b');
+    if (moduleCount) moduleCount.textContent = `${state.productDetailModuleIds.length} 个模块`;
+    const apiStatus = document.querySelector('[data-kie-api-status]');
+    if (apiStatus) apiStatus.outerHTML = renderKieApiStatus(activeCreateMode());
+    updateCompletePromptPreview();
+    updateCreateSummary();
+    refreshIcons();
+    return;
+  }
+  const createFields = ['task-type', 'task-template', 'task-channel', 'task-ratio', 'task-dimensions', 'task-resolution', 'task-four-k-strategy', 'task-format', 'task-model', 'task-workflow', 'task-digital-model', 'task-pose', 'task-scene-asset', 'task-garment-structure', 'task-garment-volume', 'task-white-subject-scale', 'task-detail-focus', 'task-tryon-fit', 'task-tryon-length', 'task-tryon-zipper', 'task-tryon-expression', 'task-tryon-lighting', 'task-tryon-styling'];
   const shootingFields = { 'task-digital-model': 'createDigitalModelId', 'task-pose': 'createPoseId', 'task-scene-asset': 'createSceneId' };
+  const tryonFields = { 'task-tryon-fit': 'tryonFit', 'task-tryon-length': 'tryonLength', 'task-tryon-zipper': 'tryonZipper', 'task-tryon-expression': 'tryonExpression', 'task-tryon-lighting': 'tryonLighting', 'task-tryon-styling': 'tryonStyling' };
   if (shootingFields[event.target.id]) state[shootingFields[event.target.id]] = event.target.value;
+  if (tryonFields[event.target.id]) {
+    state[tryonFields[event.target.id]] = event.target.value;
+    const promptField = document.getElementById('task-generation-prompt');
+    if (promptField) {
+      promptField.value = applyTryonSettingsToPrompt(promptField.value, selectedTryonPresentation());
+      state.generationPrompts.tryon = promptField.value;
+      const count = document.getElementById('generation-prompt-count');
+      if (count) count.textContent = String(promptField.value.length);
+    }
+  }
+  if (event.target.id === 'task-garment-structure') {
+    state.garmentStructure = event.target.value;
+    state.whiteHoodType = event.target.value;
+    if (activeCreateMode()?.id === 'tryon') {
+      const promptField = document.getElementById('task-generation-prompt');
+      if (promptField) {
+        promptField.value = applyTryonSettingsToPrompt(promptField.value, selectedTryonPresentation());
+        state.generationPrompts.tryon = promptField.value;
+      }
+    }
+  }
+  if (event.target.id === 'task-garment-volume') {
+    state.garmentVolume = event.target.value;
+    if (activeCreateMode()?.id === 'tryon') {
+      const promptField = document.getElementById('task-generation-prompt');
+      if (promptField) {
+        promptField.value = applyTryonSettingsToPrompt(promptField.value, selectedTryonPresentation());
+        state.generationPrompts.tryon = promptField.value;
+      }
+    }
+  }
+  if (event.target.id === 'task-white-subject-scale') state.whiteSubjectScale = event.target.value;
+  if (event.target.id === 'task-detail-focus') {
+    state.detailFocus = detailFocusOption(event.target.value).id;
+    const currentTask = activeCreateTask();
+    if (currentTask?.type === '详情图') {
+      currentTask.detailFocus = state.detailFocus;
+      currentTask.detailFocusLabel = detailFocusOption(state.detailFocus).label;
+    }
+    updateCompletePromptPreview();
+  }
+  if (event.target.id === 'task-model') {
+    state.kieModelId = event.target.value;
+    if (state.createMode) state.kieModelByMode[state.createMode] = event.target.value;
+    state.kieResolution = event.target.value === 'nano-banana-pro' ? (['1K', '2K', '4K'].includes(state.kieResolution) ? state.kieResolution : '2K') : 'default';
+    const resolutionSelect = document.getElementById('task-resolution');
+    if (resolutionSelect) resolutionSelect.innerHTML = kieResolutionOptions(state.kieModelId, state.kieResolution);
+    const strategySelect = document.getElementById('task-four-k-strategy');
+    if (strategySelect) strategySelect.disabled = state.kieResolution !== '4K';
+    const formatSelect = document.getElementById('task-format');
+    if (formatSelect) {
+      const isGptImage = state.kieModelId === 'gpt-image-2-image-to-image';
+      formatSelect.disabled = isGptImage;
+      formatSelect.innerHTML = isGptImage ? '<option selected>PNG</option>' : '<option selected>PNG</option><option>JPG</option>';
+    }
+    const statusNode = document.querySelector('[data-kie-api-status]');
+    if (statusNode && activeCreateMode()?.apiModel) statusNode.outerHTML = renderKieApiStatus(activeCreateMode(), state.kieModelId, state.kieResolution);
+  }
+  if (event.target.id === 'task-resolution') {
+    state.kieResolution = event.target.value;
+    const strategySelect = document.getElementById('task-four-k-strategy');
+    if (strategySelect) strategySelect.disabled = state.kieResolution !== '4K';
+    const statusNode = document.querySelector('[data-kie-api-status]');
+    if (statusNode && activeCreateMode()?.apiModel) statusNode.outerHTML = renderKieApiStatus(activeCreateMode(), state.kieModelId, state.kieResolution);
+  }
+  if (event.target.id === 'task-four-k-strategy') {
+    state.fourKStrategy = event.target.value;
+    const strategyHelp = document.getElementById('four-k-strategy-help');
+    const strategy = FOUR_K_STRATEGIES.find(item => item.id === state.fourKStrategy) || FOUR_K_STRATEGIES[0];
+    if (strategyHelp) strategyHelp.textContent = strategy.note;
+  }
   if (event.target.name === 'task-target-channel') return updateCreateSummary();
+  if (event.target.name === 'task-white-reference') {
+    state.tryonWhiteSourceId = event.target.value;
+    return updateCreateSummary();
+  }
   if (createFields.includes(event.target.id)) return updateCreateSummary(false, ['task-type', 'task-template'].includes(event.target.id));
   const viewFilters = { 'review-type': 'reviewType', 'review-sort': 'reviewSort', 'asset-type': 'assetFilter', 'asset-channel': 'assetChannel', 'asset-delivery': 'assetDelivery', 'asset-sort': 'assetSort', 'template-type': 'templateType', 'analytics-range': 'analyticsRange', 'shooting-age': 'shootingAge' };
   if (viewFilters[event.target.id]) {
@@ -2717,6 +5762,27 @@ document.addEventListener('change', async event => {
 
 document.addEventListener('input', event => {
   if (event.target.id === 'task-consistency') return updateCreateSummary();
+  if (event.target.id === 'task-detail-selling-points') { state.detailSellingPoints = event.target.value; return; }
+  const productDetailCopyFields = {
+    'task-product-detail-selling-points': 'productDetailSellingPoints',
+    'task-product-detail-facts': 'productDetailFacts',
+    'task-product-detail-size-notes': 'productDetailSizeNotes'
+  };
+  if (productDetailCopyFields[event.target.id]) {
+    const stateKey = productDetailCopyFields[event.target.id];
+    state[stateKey] = event.target.value;
+    const currentTask = activeCreateTask();
+    if (currentTask?.type === '产品详情页') currentTask[stateKey] = event.target.value;
+    updateCompletePromptPreview();
+    return;
+  }
+  if (event.target.id === 'task-generation-prompt') {
+    if (state.createMode) state.generationPrompts[state.createMode] = event.target.value;
+    const count = document.getElementById('generation-prompt-count');
+    if (count) count.textContent = String(event.target.value.length);
+    updateCompletePromptPreview();
+    return;
+  }
   const searchStates = { 'task-search': 'taskSearch', 'asset-search': 'assetSearch', 'brand-product-search': 'brandProductSearch', 'shooting-search': 'shootingSearch' };
   if (!searchStates[event.target.id]) return;
   const id = event.target.id;
@@ -2741,6 +5807,10 @@ document.getElementById('global-search').addEventListener('keydown', event => {
 
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && modalRoot.innerHTML) modalRoot.innerHTML = '';
+  if (modalRoot.querySelector('[data-result-preview]') && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+    event.preventDefault();
+    modalRoot.querySelector(`[data-action="${event.key === 'ArrowRight' ? 'preview-result-next' : 'preview-result-previous'}"]`)?.click();
+  }
   if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('.task-row')) {
     event.preventDefault();
     openTaskDrawer(event.target.dataset.id);
@@ -2760,3 +5830,4 @@ window.addEventListener('storage', event => {
 
 render();
 resumeTaskSimulations();
+checkKieApiHealth();

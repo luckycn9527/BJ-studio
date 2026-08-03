@@ -18,3 +18,12 @@ __pycache__/
 *.py[cod]
 .DS_Store
 Thumbs.db
+node_modules/
+.edge-qa-profile/
+tmp/
+
+# Generated outputs and document render caches
+output/
+outputs/
+docs/.lo_profile*/
+docs/.qa_*/

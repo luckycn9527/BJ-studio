@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0b0d0c" />
   <title>FLY / KID AI Studio</title>
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles.css?v=20260731-preview25" />
 </head>
 <body>
   <div class="app-shell">
@@ -31,12 +32,19 @@
             <button class="nav-item nav-subitem" data-view="create" data-create-mode="white" title="商品白底图"><i data-lucide="scan-line"></i><span>商品白底图</span></button>
             <button class="nav-item nav-subitem" data-view="create" data-create-mode="tryon" title="模特上身图"><i data-lucide="person-standing"></i><span>模特上身图</span></button>
             <button class="nav-item nav-subitem" data-view="create" data-create-mode="scene" title="场景主图"><i data-lucide="image"></i><span>场景主图</span></button>
-            <button class="nav-item nav-subitem" data-view="create" data-create-mode="detail" title="详情与营销图"><i data-lucide="layout-template"></i><span>详情与营销图</span></button>
+            <button class="nav-item nav-subitem" data-view="create" data-create-mode="detail" title="服装细节图"><i data-lucide="layout-template"></i><span>服装细节图</span></button>
+            <button class="nav-item nav-subitem" data-view="create" data-create-mode="product-detail" title="产品详情页"><i data-lucide="panels-top-left"></i><span>产品详情页</span></button>
           </div>
         </div>
         <div class="nav-group">
           <span class="nav-label">资产库</span>
           <button class="nav-item" data-view="assets" title="单品与成品"><i data-lucide="archive"></i><span>单品与成品</span></button>
+        </div>
+        <div class="nav-group">
+          <span class="nav-label">品牌增长</span>
+          <a class="nav-item" href="./growth-home.html" title="增长工作台">
+            <i data-lucide="orbit"></i><span>增长工作台</span><i data-lucide="arrow-up-right" class="nav-external"></i>
+          </a>
         </div>
         <div class="nav-group">
           <span class="nav-label">治理</span>
@@ -73,7 +81,8 @@
   <div id="modal-root"></div>
   <div id="toast-region" class="toast-region" aria-live="polite"></div>
   <script src="./lucide.min.js"></script>
-  <script src="./demo-store.js"></script>
-  <script src="./app.js"></script>
+  <script src="./demo-store.js?v=20260729-preview2"></script>
+  <script src="./kie-client.js?v=20260728-preview11"></script>
+  <script src="./app.js?v=20260731-preview51"></script>
 </body>
 </html>

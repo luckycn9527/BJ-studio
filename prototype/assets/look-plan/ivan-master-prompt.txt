@@ -1,0 +1,10 @@
+Create one photorealistic full-body studio catalog portrait for a digital child model asset.
+
+REFERENCE ROLE LOCK:
+- Reference image 1 is the only identity authority. Reproduce Ivan as the exact same child: identical facial structure, eyes, nose, lips, skin tone, apparent age, brown hair color and natural soft fringe. Remove the cap and headphones. Do not borrow any face or body from reference image 2.
+- Reference image 2 is only the wardrobe authority. Use the styling from the RIGHT-HAND outfit: light-blue collared shirt under a beige cable-knit top, camel-brown relaxed straight trousers, and beige low shoes. Do not include the blue puffer jacket, hat, product outerwear, labels, graphic text, or the person from that reference.
+
+PRESENTATION:
+Front-facing natural standing pose, arms relaxed by the sides, feet fully visible, calm neutral expression, realistic child proportions. Full body from head to shoes, centered, subject about 78 percent of frame height. Clean warm light-gray seamless studio background and floor, soft high-CRI catalog lighting, delicate contact shadow. Match the clean single-model portrait presentation used by a professional digital-model library.
+
+No collage, no split screen, no inset images, no captions, no logo, no text, no border, no props, no product jacket, no adult styling, no cropped limbs.

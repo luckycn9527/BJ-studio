@@ -1,0 +1,9 @@
+{
+  "name": "bj-studio-prototype",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node --check image-metadata.mjs && node --check server.mjs && node --check prototype/kie-client.js && node --check prototype/app.js"
+  }
+}

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f4f7fb" />
+  <title>FLY / KID 增长工作台</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./growth-home.css" />
+</head>
+<body>
+  <div class="growth-shell">
+    <aside class="growth-sidebar" aria-label="品牌增长平台导航">
+      <a class="growth-brand" href="./index.html" title="返回 AI Visual Studio">
+        <span class="growth-brand-mark"><i data-lucide="orbit"></i></span>
+        <span><strong>FLY / KID</strong><small>BRAND GROWTH</small></span>
+      </a>
+
+      <nav class="growth-nav" aria-label="主导航">
+        <span class="growth-nav-label">工作空间</span>
+        <button class="growth-nav-item is-active" data-nav="工作台"><i data-lucide="layout-dashboard"></i><span>增长工作台</span></button>
+        <button class="growth-nav-item" data-nav="趋势雷达"><i data-lucide="radar"></i><span>趋势雷达</span><b>12</b></button>
+        <button class="growth-nav-item" data-nav="经营分析"><i data-lucide="chart-no-axes-combined"></i><span>经营分析</span></button>
+
+        <span class="growth-nav-label">内容与商品</span>
+        <button class="growth-nav-item" data-nav="AI 图片生产"><i data-lucide="sparkles"></i><span>AI 图片生产</span></button>
+        <button class="growth-nav-item" data-nav="短视频生产"><i data-lucide="clapperboard"></i><span>短视频生产</span><b class="warm">6</b></button>
+        <button class="growth-nav-item" data-nav="商品与资产"><i data-lucide="package-search"></i><span>商品与资产</span></button>
+
+        <span class="growth-nav-label">协同与治理</span>
+        <button class="growth-nav-item" data-nav="任务中心"><i data-lucide="list-checks"></i><span>任务中心</span><b>8</b></button>
+        <button class="growth-nav-item" data-nav="数据连接"><i data-lucide="database-zap"></i><span>数据连接</span></button>
+      </nav>
+
+      <div class="growth-sidebar-foot">
+        <button class="workspace-switch" data-action="workspace">
+          <span class="workspace-avatar">雪</span>
+          <span><strong>雪中飞 KID</strong><small>2026 春夏</small></span>
+          <i data-lucide="chevrons-up-down"></i>
+        </button>
+        <a class="back-link" href="./index.html"><i data-lucide="arrow-left"></i>返回生图工作台</a>
+      </div>
+    </aside>
+
+    <main class="growth-main">
+      <header class="growth-topbar">
+        <div class="topbar-title"><span>品牌增长平台</span><i data-lucide="chevron-right"></i><strong id="page-name">增长工作台</strong></div>
+        <div class="topbar-tools">
+          <button class="topbar-button" data-action="search" aria-label="搜索"><i data-lucide="search"></i><span>搜索 SKU、任务、内容</span><kbd>⌘ K</kbd></button>
+          <button class="icon-control" data-action="notifications" aria-label="通知"><i data-lucide="bell"></i><em>3</em></button>
+          <button class="profile-button" data-action="profile"><span class="profile-avatar">林</span><span><strong>林知夏</strong><small>品牌运营</small></span><i data-lucide="chevron-down"></i></button>
+        </div>
+      </header>
+
+      <div class="growth-page">
+        <section class="page-intro">
+          <div>
+            <p class="eyebrow"><span></span>演示工作台 · 数据每日 10:30 更新</p>
+            <h1>今天，先把增长机会变成动作。</h1>
+            <p>趋势、经营与内容生产在同一处收敛，优先处理最能影响本周结果的事项。</p>
+          </div>
+          <div class="intro-actions">
+            <button class="button button-quiet" data-action="brief"><i data-lucide="file-text"></i>查看周度简报</button>
+            <button class="button button-primary" data-action="new-task"><i data-lucide="plus"></i>新建增长任务</button>
+          </div>
+        </section>
+
+        <section class="command-grid" aria-label="今日增长指挥台">
+          <article class="command-card">
+            <div class="section-heading"><div><span class="section-kicker"><i data-lucide="crosshair"></i>今日增长指挥台</span><h2>3 项优先事项需要推进</h2></div><button class="text-button" data-action="all-priorities">全部事项<i data-lucide="arrow-up-right"></i></button></div>
+            <div class="priority-list">
+              <button class="priority-row" data-action="trend-detail">
+                <span class="priority-icon signal"><i data-lucide="trending-up"></i></span>
+                <span class="priority-copy"><small>趋势机会 · 建议本周验证</small><strong>户外轻机能风热度上升，适合加推冲锋衣与工装裤</strong><em>近 7 天内容互动 +28.6%</em></span>
+                <span class="priority-score">82<i data-lucide="chevron-right"></i></span>
+              </button>
+              <button class="priority-row" data-action="sales-detail">
+                <span class="priority-icon alert"><i data-lucide="circle-alert"></i></span>
+                <span class="priority-copy"><small>经营异常 · 需要今日确认</small><strong>3 个核心 SKU 在抖音渠道的转化率连续下滑</strong><em>建议核查主图、价格力与内容供给</em></span>
+                <span class="priority-score">76<i data-lucide="chevron-right"></i></span>
+              </button>
+              <button class="priority-row" data-action="content-detail">
+                <span class="priority-icon content"><i data-lucide="clapperboard"></i></span>
+                <span class="priority-copy"><small>内容生产 · 等待分派</small><strong>6 条夏季上新短视频已完成拆解，等待确认批量生产</strong><em>预计覆盖 12 个重点商品</em></span>
+                <span class="priority-score">65<i data-lucide="chevron-right"></i></span>
+              </button>
+            </div>
+          </article>
+
+          <article class="loop-card">
+            <div class="section-heading"><div><span class="section-kicker"><i data-lucide="refresh-cw"></i>增长闭环</span><h2>让每一次内容生产有结果</h2></div></div>
+            <ol class="loop-steps">
+              <li class="is-done"><span><i data-lucide="radar"></i></span><div><strong>识别趋势</strong><small>12 个有效信号</small></div><i data-lucide="check"></i></li>
+              <li class="is-current"><span><i data-lucide="wand-sparkles"></i></span><div><strong>生成内容</strong><small>18 个生产任务</small></div><i data-lucide="arrow-right"></i></li>
+              <li><span><i data-lucide="store"></i></span><div><strong>渠道投放</strong><small>等待 4 个交付包</small></div><i data-lucide="arrow-right"></i></li>
+              <li><span><i data-lucide="chart-line"></i></span><div><strong>经营回流</strong><small>明日生成归因建议</small></div><i data-lucide="arrow-right"></i></li>
+            </ol>
+            <button class="loop-footer" data-action="loop-detail"><span><i data-lucide="sparkle"></i>当前卡点</span><strong>短视频脚本待确认，影响本周上新节奏</strong><i data-lucide="arrow-up-right"></i></button>
+          </article>
+        </section>
+
+        <section class="metric-strip" aria-label="今日核心指标">
+          <article><span>本周 GMV 目标达成</span><strong>68.4<small>%</small></strong><p class="up"><i data-lucide="arrow-up-right"></i>较上周同期 +5.2%</p><svg viewBox="0 0 160 38" aria-hidden="true"><path d="M2 31 L23 27 L43 29 L62 20 L83 23 L102 12 L121 16 L140 8 L158 5" /></svg></article>
+          <article><span>有效趋势信号</span><strong>12<small> 个</small></strong><p class="up"><i data-lucide="arrow-up-right"></i>4 个已转生产任务</p><svg viewBox="0 0 160 38" aria-hidden="true"><path d="M2 29 L22 24 L43 27 L61 15 L82 20 L101 18 L121 10 L141 13 L158 4" /></svg></article>
+          <article><span>内容生产完成率</span><strong>65<small>%</small></strong><p class="neutral"><i data-lucide="minus"></i>18 个任务进行中</p><svg viewBox="0 0 160 38" aria-hidden="true"><path d="M2 25 L22 20 L43 25 L62 22 L82 17 L102 21 L121 12 L141 14 L158 11" /></svg></article>
+          <article><span>跨平台数据健康度</span><strong>98.7<small>%</small></strong><p class="down"><i data-lucide="triangle-alert"></i>小红书数据延迟 32 分钟</p><svg viewBox="0 0 160 38" aria-hidden="true"><path d="M2 13 L22 12 L43 15 L62 11 L82 13 L102 9 L121 12 L141 7 L158 9" /></svg></article>
+        </section>
+
+        <section class="dashboard-grid">
+          <article class="panel trend-panel">
+            <div class="panel-head"><div><span class="section-kicker"><i data-lucide="radar"></i>趋势雷达</span><h2>正在升温的机会</h2></div><button class="text-button" data-action="trend-detail">查看信号库<i data-lucide="arrow-up-right"></i></button></div>
+            <div class="trend-tabs" role="tablist" aria-label="趋势分类"><button class="is-active" data-tab="全部">全部</button><button data-tab="风格">穿搭风格</button><button data-tab="品类">品类</button><button data-tab="色彩">色彩</button></div>
+            <div class="trend-list">
+              <button class="trend-item" data-action="trend-detail"><img src="./assets/models/model-boy-older-sport.jpg" alt="男童户外穿搭" /><span><strong>户外轻机能风</strong><small>抖音、小红书 · 近 7 天升温</small><em><i data-lucide="arrow-up-right"></i>互动热度 +28.6%</em></span><span class="mini-chart chart-one"></span></button>
+              <button class="trend-item" data-action="trend-detail"><img src="./assets/models/model-girl-middle-side.jpg" alt="女童清爽连衣裙" /><span><strong>奶油暖色系</strong><small>淘宝、内容社区 · 适合上新主图</small><em><i data-lucide="arrow-up-right"></i>搜索热度 +17.3%</em></span><span class="mini-chart chart-two"></span></button>
+              <button class="trend-item" data-action="trend-detail"><img src="./assets/products/product-cargo-bottom.jpg" alt="儿童工装裤" /><span><strong>工装短裤套装</strong><small>竞品上新加速 · 需要款式对标</small><em class="hold"><i data-lucide="equal"></i>关注度稳定</em></span><span class="mini-chart chart-three"></span></button>
+            </div>
+            <footer class="panel-footer"><span><i data-lucide="calendar-clock"></i>趋势数据更新于今天 10:30</span><button data-action="new-task">用信号创建任务<i data-lucide="arrow-right"></i></button></footer>
+          </article>
+
+          <article class="panel content-panel">
+            <div class="panel-head"><div><span class="section-kicker"><i data-lucide="clapperboard"></i>内容生产</span><h2>待推进的内容队列</h2></div><button class="text-button" data-action="content-detail">全部任务<i data-lucide="arrow-up-right"></i></button></div>
+            <div class="content-summary"><span><strong>15</strong>全部</span><span><strong>6</strong>待拍摄</span><span><strong>5</strong>待剪辑</span><span><strong>4</strong>待发布</span></div>
+            <div class="content-queue">
+              <button data-action="content-detail"><img src="./assets/models/model-boy-small-front.jpg" alt="户外机能穿搭内容" /><span><strong>户外机能风穿搭攻略</strong><small>短视频 · 关联 12 个商品</small></span><b>待发布</b></button>
+              <button data-action="content-detail"><img src="./assets/models/model-girl-small-natural.jpg" alt="夏日清凉连衣裙内容" /><span><strong>夏日清凉连衣裙上新</strong><small>短视频 · 关联 8 个商品</small></span><b class="orange">待剪辑</b></button>
+              <button data-action="content-detail"><img src="./assets/models/model-boy-middle-pocket.jpg" alt="学院运动风内容" /><span><strong>学院运动风 LOOK</strong><small>短视频 · 关联 10 个商品</small></span><b class="muted">待拍摄</b></button>
+            </div>
+            <footer class="panel-footer"><span><i data-lucide="sparkles"></i>6 条爆款视频已完成结构拆解</span><button data-action="content-detail">进入批量生产<i data-lucide="arrow-right"></i></button></footer>
+          </article>
+
+          <article class="panel sku-panel">
+            <div class="panel-head"><div><span class="section-kicker"><i data-lucide="rows-3"></i>跨平台同款表现</span><h2>轻量冲锋衣 · XZF-KID-26018</h2></div><button class="text-button" data-action="sales-detail">查看商品分析<i data-lucide="arrow-up-right"></i></button></div>
+            <div class="sku-body"><div class="sku-product"><img src="./assets/products/jacket-lime.jpg" alt="轻量冲锋衣商品图" /><div><span>重点商品</span><strong>夏日轻量冲锋衣</strong><small>本周整体 GMV ¥468,220</small></div></div><div class="sku-table" role="table" aria-label="商品跨平台表现"><div role="row" class="sku-table-head"><span>渠道</span><span>GMV</span><span>环比</span><span>趋势</span></div><div role="row"><span class="channel"><i class="dot douyin"></i>抖音电商</span><span>¥178,430</span><em class="positive">+19.6%</em><i class="row-spark up-line"></i></div><div role="row"><span class="channel"><i class="dot taobao"></i>天猫旗舰店</span><span>¥142,080</span><em class="positive">+14.3%</em><i class="row-spark up-line two"></i></div><div role="row"><span class="channel"><i class="dot jd"></i>京东自营</span><span>¥86,510</span><em class="positive">+8.1%</em><i class="row-spark up-line three"></i></div><div role="row"><span class="channel"><i class="dot red"></i>小红书店铺</span><span>¥61,200</span><em class="negative">-3.2%</em><i class="row-spark down-line"></i></div></div></div>
+          </article>
+
+          <article class="panel health-panel">
+            <div class="panel-head"><div><span class="section-kicker"><i data-lucide="database-zap"></i>数据连接</span><h2>数据源健康度</h2></div><button class="text-button" data-action="data-detail">管理连接<i data-lucide="arrow-up-right"></i></button></div>
+            <div class="health-list"><div><span><i class="health-dot"></i>抖音电商</span><em>正常</em><small>延迟 5 分钟</small></div><div><span><i class="health-dot"></i>淘宝天猫</span><em>正常</em><small>延迟 8 分钟</small></div><div><span><i class="health-dot"></i>京东</span><em>正常</em><small>延迟 6 分钟</small></div><div><span><i class="health-dot warn"></i>小红书</span><em class="warn">延迟</em><small>延迟 32 分钟</small></div></div>
+            <div class="health-note"><i data-lucide="info"></i><span>运营数据可通过接口、文件上传或平台链接进入统一口径。</span></div>
+          </article>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast-region" aria-live="polite"></div>
+  <script src="./lucide.min.js"></script>
+  <script src="./growth-home.js"></script>
+</body>
+</html>
