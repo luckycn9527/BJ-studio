@@ -1,0 +1,70 @@
+{
+  "schemaVersion": "1.1",
+  "workflow": "H1-white-background-stable-master",
+  "model": "nano-banana-pro",
+  "output": {
+    "aspectRatio": "3:4",
+    "resolution": "4K",
+    "minimumPixels": [3584, 4800]
+  },
+  "referencePolicy": {
+    "realImagesOnly": true,
+    "maximumImages": 4,
+    "roles": [
+      "front-structure",
+      "hood-and-volume",
+      "construction-details",
+      "material-and-luster"
+    ],
+    "forbidGeneratedReferences": true,
+    "forbidEnhancedReferences": true
+  },
+  "generationPolicy": {
+    "candidatesPerBatch": 3,
+    "maximumBatches": 2,
+    "maximumGenerativePassesPerFinal": 1,
+    "repairFailedCandidate": false,
+    "restartFromRealReferencesOnFailure": true
+  },
+  "promptTemplate": {
+    "language": "zh-CN",
+    "type": "plain-text",
+    "file": "templates/h1-white-product-prompt.zh-CN.txt",
+    "containsPlaceholders": false,
+    "containsProductSpecificValues": false,
+    "showResolvedPromptBeforeSubmit": true
+  },
+  "approvalGates": {
+    "nativeScaleVisualInspection": true,
+    "silhouetteAndProportions": "match-real-reference",
+    "hoodCollarAndVolume": "match-real-reference",
+    "bafflesSeamsPocketsAndZipper": "match-real-reference",
+    "badgeAndText": "exact",
+    "surfaceContamination": "zero-tolerance",
+    "snowflakeSpeckleMottleAndFakeWeave": "zero-tolerance",
+    "luster": "soft-realistic-structural",
+    "backgroundAndEdges": "clean-white"
+  },
+  "approvedMasterPolicy": {
+    "freezeBySha256": true,
+    "allowFurtherGenerativeEditing": false,
+    "allowDenoiseSharpenOrAiUpscale": false
+  },
+  "colorVariantPolicy": {
+    "sameFabric": "deterministic-lab-color-mapping-from-approved-master",
+    "preserveLuminanceShadingTexture": true,
+    "protectHardwareLogoTextAndBackground": true,
+    "differentFabric": "new-master-workflow"
+  },
+  "records": [
+    "real-reference-role-map",
+    "reference-sha256",
+    "prompt",
+    "model",
+    "task-id",
+    "candidate-rejection-reason",
+    "approved-master-sha256",
+    "color-mapping-parameters",
+    "export-parameters"
+  ]
+}
