@@ -35,13 +35,22 @@ const trustProxy = /^(1|true|yes)$/i.test(process.env.TRUST_PROXY || '');
 const kieRequestTimeoutMs = Math.min(300_000, Math.max(60_000, Number(process.env.KIE_REQUEST_TIMEOUT_MS || 180_000) || 180_000));
 const maxBodyBytes = 80 * 1024 * 1024;
 const maxUploadBytes = 8 * 1024 * 1024;
-const allowedModes = new Set(['white', 'tryon', 'detail-workflow', 'product-detail', 'model-master', 'precise-edit']);
+const allowedModes = new Set(['white', 'tryon', 'detail-workflow', 'product-detail-image', 'product-detail', 'model-master', 'precise-edit']);
 const allowedRatios = new Set(['1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9', 'auto']);
-const allowedKieModels = new Set(['google/nano-banana-edit', 'nano-banana-pro', 'gpt-image-2-image-to-image']);
+const allowedKieModels = new Set(['google/nano-banana-edit', 'nano-banana-pro', 'nano-banana-2', 'gpt-image-2-image-to-image']);
+const productDetailImageModuleIds = new Set([
+  'whole-garment', 'hood-collar', 'cuff-sleeve', 'zipper-hardware', 'pocket-structure',
+  'quilting-stitching', 'logo-badge', 'drawstring-adjuster', 'inner-strap', 'fabric-texture',
+  'water-repellent', 'custom-detail',
+  'cuff', 'collar', 'zipper', 'stitching', 'pocket', 'logo', 'sleeve-logo', 'hem',
+  'drawstring', 'fabric', 'waterproof-fabric', 'hood', 'pocket-cuff'
+]);
 const identityPreservingKieModel = 'gpt-image-2-image-to-image';
 const allowedResolutions = new Set(['1K', '2K', '4K']);
+const resolutionKieModels = new Set(['nano-banana-pro', 'nano-banana-2', 'gpt-image-2-image-to-image']);
 const allowedOutputFormats = new Set(['png', 'jpg']);
 const allowedImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const uploadCacheTtlMs = 18 * 60 * 60 * 1000;
 const whiteViewPrompts = {
   front: '正面视图：镜头严格位于商品正前方，左右对称，完整展示正面门襟、口袋、Logo 与正面结构。',
   side: '左侧视图：将同一商品向左水平旋转 90 度，展示左侧完整轮廓、厚度、袖型或袖窿、衣长和侧缝，不得混入正面或背面。画面必须是无人、无人台、无人体痕迹的纯商品静物图。',
@@ -50,8 +59,7 @@ const whiteViewPrompts = {
   back: '背面视图：把同一件商品水平旋转 180 度，镜头严格位于正后方，只展示真实后背。完整展示后背版型、后背绗线、帽子与后领连接、侧缝和下摆；左右袖口自然朝向后方。正面拉链、正面门襟、正面口袋、正面胸标和正面装饰在后背必须完全不可见，绝对禁止生成“背面身体但仍保留正面拉链或口袋”的伪背面。仅当参考图明确存在帽子时才展示帽子背部，无帽款必须保持完整领型且绝对不得生成帽子。画面必须是无人、无人台、无人体痕迹的纯商品静物图。',
 };
 const whiteReferenceIsolationRule = '参考图的用途仅限识别商品本身。先在内部完成“商品与场景分离”，只提取并重建目标服装的颜色、轮廓、版型、领型或帽型、绗线、拉链、口袋、Logo 和面料。必须完全忽略并删除商品之外的全部像素与语义信息，包括人物、头发、皮肤、裤装、鞋、包袋、饰品、天空、山体、建筑、墙面、地面、家具、摄影棚和原场景光影。禁止复制、模糊、延展、镜像或重绘参考图背景。';
-const whiteBackgroundIntegrityRule = '背景质量最高优先级硬约束：最终画面只能包含目标衣服和纯白 #FFFFFF 背景。除衣服自身像素外，其余每一个像素都必须是连续、均匀、无纹理的纯白 #FFFFFF。绝对禁止任何接触阴影、投影、落地阴影、悬浮阴影、灰色底色、彩色底色、底板、台面、地面、渐变或暗角；禁止矩形色块、雾状污渍、背景残影、局部模糊、拼接边界、分块重绘痕迹、墙面、窗户和任何场景元素。即使可编辑提示词或历史任务中要求保留阴影，也必须忽略，以本条“零阴影纯白背景”规则为准。';
-const whiteOutputInspectionRule = '输出前执行背景自检：逐一检查左上、右上、左下、右下四角、四条边缘带以及衣服正下方区域；任何非衣服区域只要不是均匀纯白，或出现阴影、底色、色块、污渍、残影、接缝，必须先全部清除并重新渲染为 #FFFFFF，再输出最终图片。';
+const whiteBackgroundIntegrityRule = '背景为纯白色。';
 const faceIdentityRealismRule = '方案 E 人物真实感硬锁定：把原始人物身份参考当作只读身份底片，任务是保持同一个真人的换装或构图编辑，不是重新设计、重画或美化一张脸。面部与头发必须直接继承身份参考的原有比例、自然不对称、眼睛大小与神态、肤色、发色和真实年龄感；保持参考图克制的饱和度、低微对比、柔和相机细节与未经精修的活人质感。禁止放大或提亮眼睛、改变虹膜颜色、磨皮、补妆、提高面部或头发饱和度、增加锐度、增强发丝与皮肤细节、修正不对称、改变表情或生成精致 CGI 人脸。商品图、穿搭图、姿势图、模板图和连续性图都不得覆盖原始身份参考中的脸。';
 const bodyProportionPreservationRule = '方案 E 身体骨架与比例硬锁定：把原始人物身份参考中的身体骨架和轮廓视为只读人体底片，换装只能把衣服覆盖到该身体上，绝对不得为了适配衣服、姿势或画幅重新塑造人体。逐项保持原有头身比、头部大小、颈部长度、肩宽与肩斜、胸廓和腰胯宽度、躯干长度、手臂长度、肘腕位置、腿身比、裆线、膝盖与脚踝高度、手掌和脚部大小；羽绒服只允许在骨架外增加与商品参考一致的填充厚度，不得把肩膀、躯干、四肢或头部一起放大缩小。禁止大头短身、成人九头身、异常长腿或短腿、短躯干、窄肩细腰、手脚过大过小、关节错位、左右肢体长度不一。姿势参考只能提供关节角度和朝向，不能复制另一个人的骨段长度或身材比例；连续性图只能锁定穿搭和摄影棚，不能覆盖原始身份参考的身体比例。全身镜头使用接近原始身份参考的自然目录摄影透视，保持相机水平、机位约在躯干中部，禁止广角、俯拍、仰拍和透视拉伸。';
 const detailFocusRules = {
@@ -140,6 +148,9 @@ const tryonSettingsBlockStart = '【运营设置覆盖】';
 const tryonSettingsBlockEnd = '【运营设置结束】';
 const rateBuckets = new Map();
 const uploadCache = new Map();
+const kieCreateRequestCache = new Map();
+const kieCreateRequestCacheTtlMs = 30 * 60 * 1000;
+const kieCreateRequestCacheMax = 500;
 
 const jsonHeaders = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -321,19 +332,26 @@ async function kieRequest(url, options = {}) {
 async function uploadImage(image, index) {
   validateDataUrl(image.dataUrl);
   const cacheKey = createHash('sha256').update(image.dataUrl).digest('hex');
-  const cachedUrl = uploadCache.get(cacheKey);
-  if (cachedUrl) return { url: cachedUrl, role: image.role || 'product' };
+  const cachedUpload = uploadCache.get(cacheKey);
+  if (cachedUpload?.url && cachedUpload.expiresAt > Date.now()) {
+    return { url: cachedUpload.url, role: image.role || 'product' };
+  }
+  if (cachedUpload) uploadCache.delete(cacheKey);
+  const sanitizedName = sanitizeFileName(image.fileName, `source-${index + 1}.png`);
+  const extension = path.extname(sanitizedName) || '.png';
+  const baseName = path.basename(sanitizedName, extension) || `source-${index + 1}`;
+  const uniqueFileName = `${baseName}-${cacheKey.slice(0, 12)}${extension.toLowerCase()}`;
   const payload = await kieRequest('https://kieai.redpandaai.co/api/file-base64-upload', {
     method: 'POST',
     body: JSON.stringify({
       base64Data: image.dataUrl,
       uploadPath: 'bj-studio/sources',
-      fileName: sanitizeFileName(image.fileName, `source-${index + 1}.png`),
+      fileName: uniqueFileName,
     }),
   });
   const url = payload?.data?.downloadUrl || payload?.data?.fileUrl;
   if (!url) throw new Error('Kie.ai 文件上传成功但未返回可用 URL');
-  uploadCache.set(cacheKey, url);
+  uploadCache.set(cacheKey, { url, expiresAt: Date.now() + uploadCacheTtlMs });
   if (uploadCache.size > 200) uploadCache.delete(uploadCache.keys().next().value);
   return { url, role: image.role || 'product' };
 }
@@ -356,7 +374,66 @@ async function resolveImageInput(image, index) {
 function buildPrompt(mode, body, uploaded) {
   const productName = String(body.productName || body.sku || '商品').trim();
   const productCount = uploaded.filter(item => item.role === 'product').length;
-  const customPrompt = String(body.prompt || '').trim().slice(0, 5000);
+  const customPromptLimit = mode === 'product-detail-image' ? 16_000 : 5_000;
+  const rawCustomPrompt = String(body.prompt || '').trim();
+  if (rawCustomPrompt.length > customPromptLimit) throw httpError(`提示词长度不能超过 ${customPromptLimit} 个字符`, 400);
+  const customPrompt = rawCustomPrompt;
+  if (mode === 'product-detail-image') {
+    const indexesForRole = role => uploaded.flatMap((item, index) => item.role === role ? [index + 1] : []);
+    const productIndexes = indexesForRole('product');
+    const detailIndexes = indexesForRole('detail');
+    const moduleLabel = String(body.productDetailImageModuleLabel || '产品细节图').trim().slice(0, 120);
+    const moduleOrder = Math.max(1, Number(body.productDetailImageModuleOrder || 1));
+    const isWaterRepellentModule = ['water-repellent', 'waterproof-fabric'].includes(String(body.productDetailImageModuleId || ''));
+    const hasFirstPageQualityRules = [
+      '【MATERIAL LOCK｜',
+      '【VOLUME TARGET｜',
+      '【WRINKLE TARGET｜',
+      '【构图高级大气｜'
+    ].every(rule => customPrompt.includes(rule));
+    const firstPageQualityRules = hasFirstPageQualityRules
+      ? ['【第 1 页终版质感规则确认】前文已包含完整的材质等同原图、自然偏饱满、大面至少 85% 平顺、每面片仅 0–2 条浅微褶、柔和层次光和高级构图规则；逐项严格执行，不弱化、不覆盖、不重复改写。']
+      : [
+          '【《平铺静物拍摄参考》第 1 页｜使用边界】第 1 页只规定摄影品质，不提供商品颜色、面料、纹理、绗线或辅料。绝对禁止把示例的米黄/奶油色调、暖色滤镜、面料外观或结构迁移到当前商品；唯一参考图始终是颜色和材质的唯一依据。',
+          '【MATERIAL LOCK｜逐区域材质必须等同原图】当前唯一参考图中每个可见区域都是自身材质的唯一样本。分别保持主面料、拼接面料、内里、罗纹、织带、Logo/胶章、缝线以及金属或树脂五金各自的表面尺度、厚薄、软硬、颗粒度、哑光或光泽和反射；只要求同一连续面片内部一致，不得把主面料质感覆盖到不同材质辅料。只允许准确对焦和微弱局部反差，不得重绘、替换、想象或风格化材质。禁止纹理尺度失真、无依据材质替换、起毛、颗粒噪点、灰雾、油亮、橡胶感、过锐、糊面、重复贴图和同一面片内材质跳变。',
+          '【VOLUME TARGET｜自然偏饱满】不改变版型、裁片、绗线和真实填充关系，只把平铺造成的轻微压扁恢复到自然偏饱满：主要填充面片均匀撑开，中部为宽阔柔和连续的微鼓曲面；绗线附近只做窄而浅的收束，面片体积连续，帽领柔软支撑。禁止扁、塌、空、瘪、真空袋感，也禁止气囊感、面包块、球状鼓包、局部过充和外轮廓改变。',
+          '【WRINKLE TARGET｜大面近乎平整】褶皱极少、极浅、低对比。胸前、肩部、帽领正面和主要填充面片至少 85% 可见面积平顺干净，每个主要面片只允许 0–2 条很短很浅的微褶，且只在缝线交汇、拉链门襟、折叠转折或边缘受力处。必须抚平纵向长褶、放射皱、波浪皱、揉搓皱、纸团皱、硬折痕、随机凹槽；不得新增皱纹，也不得磨掉结构缝线或真实微纹理。',
+          '【整体有型】轮廓、结构线、门襟、帽领、袖口、口袋和下摆保持原有支撑与比例。拉链门襟平直不僵硬，帽领饱满立体但保持原图开口和曲率；只做轻柔整理、抚平和均匀铺展，不得拉长、收窄、加宽、对称化、加厚、移动结构或重做版型。',
+          '【光感有层次但不制造皱纹】使用中性柔和、显色准确的大面积漫射棚拍光，以宽而缓慢的明暗渐变表现饱满曲面；只允许很弱单方向侧光，不得用窄条高光或深阴影刻画虚假褶皱。高光宽柔低强度，暗部浅透明，桌面中性白。禁止暖黄或冷青滤镜、综合色调重映射、强 HDR、硬闪光、多方向高光、局部灼亮和厚重阴影。',
+          '【构图高级大气｜细节视觉表达】相机固定在纯白色哑光桌面正上方 90° 垂直俯视；目标细节是唯一视觉中心，构图克制、稳定、有呼吸感，四周干净，只保留很轻的真实接触阴影。“展现卖点”仅指让指定真实细节清楚可读，不生成文案；创意仅允许体现在裁切、摆放和光线层次，不允许改变商品。'
+        ];
+    const hasCommercialFinishRules = [
+      'COMMERCIAL FINISH',
+      '洁净修图',
+      '无杂物白桌',
+      '光学与生成瑕疵归零',
+      '构图终审',
+      '失败处理'
+    ].every(rule => customPrompt.includes(rule));
+    const commercialFinishRules = hasCommercialFinishRules
+      ? ['【可商用成片规则确认】前文已包含完整的无杂物白桌、逐像素洁净修图、光学与 AI 瑕疵归零、构图终审和证据不足不生成规则；全部严格执行。']
+      : [
+          '【COMMERCIAL FINISH｜可商用成片】结果必须达到品牌电商详情页可直接交付标准：目标明确、构图完整平衡、材质可信、颜色准确、结构无误；100% 放大仍无明显生成瑕疵、抠图痕迹或技术缺陷，不得用景深、阴影、裁切或低清晰度掩盖错误。',
+          '【洁净修图】只允许清理不属于商品结构的灰尘、毛屑、头发丝、污点、指纹、孤立线头、传感器斑点、压缩噪点和非结构性细碎乱褶。边缘连续自然，无白边、黑边、锯齿、毛边、光晕、抠图缺口、背景溢色或半透明污染；不得抹除真实缝线、织纹、压印或改变设计。',
+          '【无杂物白桌】背景只能是连续、中性、洁净的纯白哑光桌面，不得出现桌边、墙地交界、木纹、布纹、污渍、接缝、夹子、别针、胶带、尺子、手套、衣架、标签卡、包装、摄影器材、植物或任何陪衬道具。只保留极轻、贴底且方向一致的接触阴影。',
+          '【光学与生成瑕疵归零】主目标准确对焦且不过锐；禁止虚焦、运动模糊、双影、重影、色散、莫尔纹、条带、噪点、JPEG 方块、涂抹感、重复纹理、局部低清、过曝、死黑、边缘融化、几何扭曲、部件复制、断裂、粘连、穿模和 AI 伪影。',
+          '【构图终审】目标细节完整、大小合适、方向稳定且为唯一视觉焦点；关键轮廓、开口、起止点、连接点、Logo 或五金不得意外裁断。禁止主体贴边、重心偏斜、画面过空、无关衣片抢镜或放大到失去结构上下文。',
+          '【失败处理】源图不足以同时保证商品事实与商用品质时，缩小到有充分依据的真实可见区域；仍无法保证则不生成该细节，不得猜测、重画、复制、模糊或遮挡错误。'
+        ];
+    return [
+      `【参考图编辑任务】对“${productName}”参考图中的同一件商品做受控图像编辑，输出细节套组第 ${moduleOrder} 张“${moduleLabel}”。不是从零生成，不重新设计，不生成相似款。${isWaterRepellentModule ? '提交此模块即表示用户已在界面逐图确认该商品真实具备防泼水属性；仅允许以少量静止水珠做摄影演示，不得生成检测结论。' : ''}`,
+      `【唯一输入】第 ${productIndexes.join('、')} 张商品参考图是唯一编辑底图和唯一商品事实。${detailIndexes.length ? `忽略第 ${detailIndexes.join('、')} 张补充参考；` : ''}一张原图只对应一个任务。`,
+      customPrompt ? `【运营与展示要求】${customPrompt}` : '【运营与展示要求】生成一张专业、写实、高级的电商俯视平铺静物产品细节摄影。',
+      '【系统最高优先级｜颜色锁定】商品主色、辅色、综合色相、明度、饱和度、色块边界，以及 Logo、拉链、拉头、扣件、抽绳和缝线的颜色必须与唯一参考图一致。不得改色、漂白、增艳、降饱和、偏暖、偏冷或因背景白平衡而改变商品原色。',
+      '【系统最高优先级｜版型结构锁定】保持参考图可见的外轮廓、长宽比例、面片形状、部件大小与位置、左右关系、帽领、袖型、门襟、口袋、下摆、蓬松厚度、绗线数量/方向/间距/起止点、缝线、五金款式与数量、Logo 内容/比例/位置和开合状态。禁止拉长、缩短、收窄、加宽、对称化、重新充绒、移动部件、重排绗线、替换五金或重画 Logo。',
+      `【系统唯一允许修改】只允许目标区域裁切与摆正、必要且克制的透视校正、移除人物和原背景、换成连续纯白哑光桌面、优化中性层次光、清理灰尘污点及不影响结构的细碎乱褶${isWaterRepellentModule ? '；基于本次逐图确认，允许在原面料表面添加少量静止演示水珠，不得改变面料或结构' : ''}。美化只作用于拍摄呈现，不作用于商品设计。`,
+      '【不可见区域】不得展开、补齐、推断或重画被人物、手臂、头发、其他衣片遮挡或被画面裁掉的部分。若完成平铺需要发明新结构，必须缩小编辑范围，改用更近的局部裁切，只保留有原图依据的可见结构。',
+      ...firstPageQualityRules,
+      ...commercialFinishRules,
+      '【纯商品输出】完全去除人物、模特、手、皮肤、脸、头发、身体、裤装、鞋、饰品、衣架、假人、道具和原场景。只输出一张完整写实图片，不拼图、不分屏；禁止新增商品之外的排版文字、卖点、功能说明、价格、促销、角标、边框或水印。商品本体原有的 Logo、织标、压印和数字标识必须原样保留。',
+      '【FINAL COMPARE】按顺序验收：1 商品主色/辅色零偏移；2 外轮廓、比例和结构不变；3 各区域材质类别、纹理尺度、颗粒度和光泽分别等同原图；4 主要填充面片均匀自然偏饱满，无扁塌也无气囊鼓包；5 胸前、肩部、帽领正面和主要面片至少 85% 平顺，每面片仅 0–2 条短浅微褶；6 本项景别、主体占比、连接关系和关键边缘完整；7 无人物、杂物、灰尘、污点、商品外新增文字、抠图边、重影、穿模、重复部件、技术噪点或 AI 伪影，商品原有 Logo/压印完整；8 高光宽柔、暗部浅透明。任一项失败先修正；证据不足则不生成。',
+    ].filter(Boolean).join('\n');
+  }
   if (mode === 'product-detail') {
     const indexesForRole = role => uploaded.flatMap((item, index) => item.role === role ? [index + 1] : []);
     const productIndexes = indexesForRole('product');
@@ -452,6 +529,8 @@ function buildPrompt(mode, body, uploaded) {
   }
   if (mode === 'white') {
     const sanitizedCustomPrompt = sanitizeWhiteGenerationPrompt(customPrompt);
+    const operation = body.operation === 'repair' ? 'repair' : 'generate';
+    const repairInstruction = String(body.repairInstruction || '').trim().slice(0, 1600);
     const viewPrompt = whiteViewPrompts[body.view] || whiteViewPrompts.front;
     const structureRule = tryonRule(garmentStructureRules, body.garmentStructure || body.hoodType, 'reference');
     const volumeRule = tryonRule(garmentVolumeRules, body.garmentVolume, 'reference');
@@ -459,6 +538,21 @@ function buildPrompt(mode, body, uploaded) {
     const productReferences = uploaded
       .map((item, index) => ({ ...item, index: index + 1 }))
       .filter(item => item.role === 'product');
+    const detailReferences = uploaded
+      .map((item, index) => ({ ...item, index: index + 1 }))
+      .filter(item => item.role === 'detail');
+    const logoReferences = uploaded
+      .map((item, index) => ({ ...item, index: index + 1 }))
+      .filter(item => item.role === 'logo');
+    const materialReferences = uploaded
+      .map((item, index) => ({ ...item, index: index + 1 }))
+      .filter(item => item.role === 'material');
+    const hoodReferences = uploaded
+      .map((item, index) => ({ ...item, index: index + 1 }))
+      .filter(item => item.role === 'hood');
+    const targetReference = uploaded
+      .map((item, index) => ({ ...item, index: index + 1 }))
+      .find(item => item.role === 'target');
     const exactViewReferences = productReferences.filter(item => item.referenceView === body.view);
     const backReference = productReferences.find(item => item.referenceView === 'back');
     const referenceAuthorityRule = body.view === 'back'
@@ -468,12 +562,40 @@ function buildPrompt(mode, body, uploaded) {
       : exactViewReferences.length
         ? `第 ${exactViewReferences[0].index} 张是当前${body.view === 'front' ? '正面' : body.view === 'left' ? '左侧' : '右侧'}的运营标注参考，当前视角结构优先以该图为准。`
         : '';
+    const supportingReferenceRule = [
+      hoodReferences.length ? `第 ${hoodReferences.map(item => item.index).join('、')} 张帽子细节图只用于确认帽体、帽口、帽领连接、帽子内衬颜色、绗线和局部褶皱；不得覆盖主图中的整衣版型、衣长、颜色、口袋或拉链。` : '',
+      detailReferences.length ? `第 ${detailReferences.map(item => item.index).join('、')} 张细节图只用于确认口袋、拉链、帽领、袖口、下摆、绗线和局部工艺，不能覆盖整件衣服的轮廓或颜色。` : '',
+      logoReferences.length ? `第 ${logoReferences.map(item => item.index).join('、')} 张 Logo 图只用于确认标志的真实形状、比例、位置、颜色和清晰度；不得新增、移除、镜像或重绘 Logo。` : '',
+      materialReferences.length ? `第 ${materialReferences.map(item => item.index).join('、')} 张材质图只用于确认面料、里料、织纹、绒感、光泽和颜色，纹理必须限制在衣服表面，不能覆盖背景或新增结构。` : ''
+    ].filter(Boolean).join(' ');
+    if (operation === 'repair') {
+      const mainReference = productReferences[0];
+      return [
+        `对第 ${targetReference?.index || 1} 张当前白底图执行一次严格、克制的商品修复。只输出修复后的单张正面静物白底图。`,
+        `第 ${mainReference?.index || 2} 张主图是商品事实的最高依据。版型轮廓、颜色、衣长、肩宽、袖型、下摆、帽领、门襟、拉链、口袋、Logo、绗线数量与位置、面料和蓬松度发生冲突时，必须无条件以主图为准。`,
+        `第 ${targetReference?.index || 1} 张当前结果只负责继承已经正确的正面构图、主体大小、白底、光影方向和整体质感。它不是商品结构或颜色依据，当前结果中与主图不一致的部分必须被纠正。`,
+        supportingReferenceRule,
+        repairInstruction ? `本次明确修复意见：${repairInstruction}` : '只修正与主图不一致的商品事实，其余已经正确的部分保持不变。',
+        '编辑范围最小化：只改变修复意见明确指出的错误以及为恢复主图事实所必需的相邻像素。未提及且已经正确的版型、颜色、结构、构图、光影、面料和背景必须保持。禁止借修复之名重新设计、重新配色、增加细节或整体重绘。',
+        structureRule,
+        volumeRule,
+        garmentSurfaceWrinkleRule,
+        subjectScaleRule,
+        viewPrompt,
+        '绗线硬锁定：逐条核对主图中的绗线数量、方向、间距、起止位置、左右对应和分格体积。不得自动增减、合并、移动或改成更均匀的另一套分格。',
+        '颜色硬锁定：综合色相、明度、饱和度、拼色边界、帽子内衬颜色和辅料颜色必须贴合主图或对应局部参考。不得受当前结果色偏、背景、曝光或审美优化影响。',
+        '表面质量：清除灰雾、脏污、斑驳、随机密集皱纹和过强塑料高光。保留真实细腻的羽绒面料、清楚的压线、均匀蓬松的分格和柔和可控的高光，不得磨平成塑料，也不得制造做旧颗粒。',
+        whiteBackgroundIntegrityRule,
+        '输出前逐项对照主图自检：版型、颜色、帽子、口袋、拉链、Logo、绗线和面料必须全部一致；修复意见必须落实；未要求变化的正确区域必须保持。任何一项不符时先修正再输出。'
+      ].filter(Boolean).join(' ');
+    }
     return [
       `以提供的 ${productCount || 1} 张参考图中的“${productName}”为唯一商品依据。`,
       sanitizedCustomPrompt || '生成专业电商纯商品白底棚拍图。只保留参考图中的目标服装，不保留参考图的构图、环境、人物或光影。商品居中，主体约占画面 74%，四周保留至少 12% 安全留白；商品最高点、领口、袖口、侧缝和下摆必须完整入镜。',
       whiteReferenceIsolationRule,
       viewPrompt,
       referenceAuthorityRule,
+      supportingReferenceRule,
       structureRule,
       volumeRule,
       garmentSurfaceWrinkleRule,
@@ -484,12 +606,14 @@ function buildPrompt(mode, body, uploaded) {
       '强制纯净要求：画面只能出现一件商品。绝对禁止人物、模特、儿童、成人、面部、头发、头颈、皮肤、手、脚、四肢、身体局部、人体轮廓、人体倒影、假人模特、隐形人台、人台残留、衣架、支架以及任何人形阴影；不得用人体穿着或撑起衣服。',
       '每张图只展示一个视角、一个商品，不得拼图、分屏或同时出现多个角度。',
       whiteBackgroundIntegrityRule,
-      whiteOutputInspectionRule,
-      '不得增加文字、价格、促销标签、道具或未经确认的功能元素。若画面出现人物、人体痕迹或背景污染，必须重新生成纯商品版本。',
+      '不得增加文字、价格、促销标签、道具或未经确认的功能元素。',
     ].join(' ');
   }
   const indexesForRole = role => uploaded.flatMap((item, index) => item.role === role ? [index + 1] : []);
   const productReferenceIndexes = indexesForRole('product');
+  const detailReferenceIndexes = indexesForRole('detail');
+  const logoReferenceIndexes = indexesForRole('logo');
+  const materialReferenceIndexes = indexesForRole('material');
   const modelReferenceIndex = indexesForRole('model')[0] || 0;
   const stylingReferenceIndex = indexesForRole('styling')[0] || 0;
   const poseReferenceIndex = indexesForRole('pose')[0] || 0;
@@ -527,6 +651,11 @@ function buildPrompt(mode, body, uploaded) {
     ? `人物身份与身体骨架绝对锁定：第 ${modelReferenceIndex} 张身份母版的原始人脸和身体比例优先级高于动作、服装、灯光和构图；若发生冲突，保留原始身份与骨架。${faceIdentityRealismRule}${bodyProportionPreservationRule}`
     : '';
   const productReferenceDescription = productReferenceIndexes.join('、');
+  const supportingReferenceDescription = [
+    detailReferenceIndexes.length ? `第 ${detailReferenceIndexes.join('、')} 张细节图只用于确认衣服局部结构和工艺` : '',
+    logoReferenceIndexes.length ? `第 ${logoReferenceIndexes.join('、')} 张 Logo 图只用于确认标志形状、比例、位置和颜色` : '',
+    materialReferenceIndexes.length ? `第 ${materialReferenceIndexes.join('、')} 张材质图只用于确认面料、里料、织纹和综合色彩` : ''
+  ].filter(Boolean).join('；');
   const poseInputRule = poseReferenceIndex
     ? `第 ${poseReferenceIndex} 张只用于确定当前动作、身体朝向和关节角度，必须完全忽略其人物身份、脸部、发型、身体比例、骨段长度、肩宽、腿长、服装、鞋袜、配饰、背景、灯光和景别；`
     : continuityReferenceIndex
@@ -549,6 +678,7 @@ function buildPrompt(mode, body, uploaded) {
     `拍摄套组与镜头硬约束：${shotSetLabel}，当前只生成“${shotLabel}”这一张。${shotPrompt} 每次任务只允许输出当前一个镜头，不得拼图、分屏或同时出现其他角度。`,
     hasLockedThreeViews ? `商品参考图第 ${productReferenceIndexes.slice(0, 3).join('、')} 张依次为同一商品的正面、侧面、背面白底图，三张必须共同作为唯一商品事实依据。${String(body.tryonWhiteSourceName || '').trim().slice(0, 120) ? `来源：${String(body.tryonWhiteSourceName).trim().slice(0, 120)}。` : ''}` : `第 ${productReferenceDescription} 张为商品参考图。`,
     `输入图用途硬隔离：第 ${productReferenceDescription} 张只用于确定商品外套；${modelInputRule}${stylingInputRule}${poseInputRule}${continuityReferenceIndex ? `第 ${continuityReferenceIndex} 张锁定整套穿搭、背景和灯光，但不能覆盖原始模特母版中的脸、身体骨架或头身比例。` : ''}严禁把商品图、穿搭图或姿势图中的非授权人物、脸部、身体比例、商品外套、背景或构图裁切方式带入结果。`,
+    supportingReferenceDescription ? `补充资料职责隔离：${supportingReferenceDescription}。它们只能补充对应局部事实，不能改变衣服整体版型、穿搭、人物身份或动作。` : '',
     identityAuthorityRule,
     continuityRule,
     framingRule,
@@ -567,31 +697,56 @@ function buildPrompt(mode, body, uploaded) {
   ].join(' ');
 }
 
-async function createKieTask(body) {
-  if (!kieApiKey) throw httpError('KIE_API_KEY 未配置', 503);
+async function createKieTask(body, runtime = {}) {
+  const hasInjectedKieRequest = typeof runtime.requestKie === 'function';
+  if (!kieApiKey && !hasInjectedKieRequest) throw httpError('KIE_API_KEY 未配置', 503);
+  const clientRequestId = String(body.clientRequestId || '').trim();
+  if (clientRequestId && !/^[A-Za-z0-9:._-]{1,240}$/.test(clientRequestId)) throw httpError('clientRequestId 格式无效');
   const mode = String(body.mode || '');
-  if (!allowedModes.has(mode)) throw httpError('当前只允许商品白底图、模特上身图、服装细节图、产品详情页、数字模特母版和精准局部编辑接入 Kie.ai');
+  if (!allowedModes.has(mode)) throw httpError('当前只允许商品白底图、模特上身图、口袋内衬特写、产品细节图、产品详情页、数字模特母版和精准局部编辑接入 Kie.ai');
   if (mode === 'white' && !whiteViewPrompts[body.view]) throw httpError('白底图视角必须为 front、left、right、side 或 back');
   const images = Array.isArray(body.images) ? body.images.slice(0, 6) : [];
   if (!images.length) throw httpError('至少需要一张商品参考图');
+  if (mode === 'white' && body.operation === 'repair' && (!images.some(image => image.role === 'target') || !images.some(image => image.role === 'product'))) throw httpError('白底图修复必须同时提供当前结果和原始主图');
   if (mode === 'tryon' && !images.some(image => image.role === 'model') && !images.some(image => image.role === 'continuity')) throw httpError('模特上身图缺少欧美童模或定妆参考图');
   if (mode === 'tryon' && !images.some(image => image.role === 'pose') && !images.some(image => image.role === 'continuity') && !String(body.tryonShotPrompt || '').trim()) throw httpError('模特上身图缺少姿势参考或镜头动作说明');
   if (mode === 'model-master' && (!images.some(image => image.role === 'model') || !images.some(image => image.role === 'styling'))) throw httpError('数字模特母版必须同时提供身份参考和穿搭参考');
   if (mode === 'precise-edit' && (!images.some(image => image.role === 'target') || !images.some(image => image.role === 'material'))) throw httpError('精准局部编辑必须同时提供目标图和材质参考图');
-  if (mode === 'detail-workflow' && (!images.some(image => image.role === 'garment') || !images.some(image => image.role === 'material') || !images.some(image => image.role === 'template'))) throw httpError('服装细节图必须同时提供服装模特图、布料材质图和细节模板图');
+  if (mode === 'detail-workflow' && (!images.some(image => image.role === 'garment') || !images.some(image => image.role === 'material') || !images.some(image => image.role === 'template'))) throw httpError('口袋内衬特写必须同时提供服装模特图、布料材质图和细节模板图');
+  if (mode === 'product-detail-image' && !images.some(image => image.role === 'product')) throw httpError('产品细节图必须提供商品参考图');
+  if (mode === 'product-detail-image' && images.length !== 1) throw httpError('产品细节图必须一张原图对应一个生成任务，请逐张确认生成内容');
+  if (mode === 'product-detail-image' && !productDetailImageModuleIds.has(String(body.productDetailImageModuleId || ''))) throw httpError('产品细节图项目无效，请重新选择参考图中可见的细节');
+  if (mode === 'product-detail-image' && body.productDetailImageModuleId === 'custom-detail' && !String(body.productDetailImageModuleLabel || '').trim()) throw httpError('自定义产品细节必须填写这张图要生成的内容');
   if (mode === 'product-detail' && (!images.some(image => image.role === 'product') || !images.some(image => image.role === 'look') || !images.some(image => image.role === 'detail') || !images.some(image => image.role === 'data'))) throw httpError('产品详情页必须同时提供商品图、模特上身图、工艺细节图和参数尺码资料');
 
-  const uploaded = await Promise.all(images.map((image, index) => resolveImageInput(image, index)));
-  const aspectRatio = allowedRatios.has(body.aspectRatio) ? body.aspectRatio : ['tryon', 'product-detail'].includes(mode) ? '3:4' : '1:1';
-  const requestedModel = ['tryon', 'model-master'].includes(mode) ? identityPreservingKieModel : body.model;
-  if (!allowedKieModels.has(requestedModel)) throw httpError('Kie 生成模型参数无效，请重新选择 GPT Image 2、Nano Banana Edit 或 Nano Banana Pro');
+  const aspectRatio = allowedRatios.has(body.aspectRatio)
+    ? body.aspectRatio
+    : ['tryon', 'product-detail-image', 'product-detail'].includes(mode)
+      ? '3:4'
+      : ['model-master', 'precise-edit'].includes(mode)
+        ? 'auto'
+        : '1:1';
+  const requestedModel = mode === 'model-master'
+    ? identityPreservingKieModel
+    : body.model || (['tryon', 'product-detail-image', 'product-detail'].includes(mode) ? identityPreservingKieModel : 'nano-banana-pro');
+  if (!allowedKieModels.has(requestedModel)) throw httpError('Kie 生成模型参数无效，请重新选择 GPT Image 2、Nano Banana Edit、Nano Banana 2 或 Nano Banana Pro');
   const model = requestedModel;
-  if (model === 'nano-banana-pro' && !allowedResolutions.has(body.resolution)) throw httpError('Nano Banana Pro 分辨率必须为 1K、2K 或 4K');
-  if (body.resolution === '4K' && model !== 'nano-banana-pro' && !['tryon', 'model-master'].includes(mode)) throw httpError('原生 4K 只能使用 Nano Banana Pro');
-  const resolution = model === 'nano-banana-pro' ? body.resolution : 'default';
+  const supportsResolution = resolutionKieModels.has(model);
+  if (supportsResolution && body.resolution && body.resolution !== 'default' && !allowedResolutions.has(body.resolution)) {
+    throw httpError(`${model} 分辨率必须为 1K、2K 或 4K`);
+  }
+  const resolution = supportsResolution && allowedResolutions.has(body.resolution) ? body.resolution : supportsResolution ? '1K' : 'default';
+  if (model === identityPreservingKieModel && resolution !== '1K' && ['auto', '4:5', '5:4'].includes(aspectRatio)) {
+    throw httpError('GPT Image 2 的 auto、4:5 和 5:4 画幅只支持 1K；请求 2K/4K 时请选择明确的其它画幅比例');
+  }
+  if (model === identityPreservingKieModel && resolution === '4K' && aspectRatio === '1:1') {
+    throw httpError('GPT Image 2 不支持 1:1 原生 4K；请选择 2:3、3:2、3:4、4:3、9:16 或 16:9 等明确画幅');
+  }
   const requestedFormat = allowedOutputFormats.has(body.outputFormat) ? body.outputFormat : 'png';
   const isGptImage = model === 'gpt-image-2-image-to-image';
-  const outputFormat = isGptImage ? 'png' : model === 'nano-banana-pro' ? requestedFormat : (requestedFormat === 'jpg' ? 'jpeg' : 'png');
+  const usesImageInput = model === 'nano-banana-pro' || model === 'nano-banana-2';
+  const outputFormat = isGptImage ? 'png' : usesImageInput ? requestedFormat : (requestedFormat === 'jpg' ? 'jpeg' : 'png');
+  const uploaded = await Promise.all(images.map((image, index) => resolveImageInput(image, index)));
   const input = isGptImage
     ? {
         prompt: buildPrompt(mode, body, uploaded),
@@ -600,39 +755,73 @@ async function createKieTask(body) {
       }
     : {
         prompt: buildPrompt(mode, body, uploaded),
-        [model === 'nano-banana-pro' ? 'image_input' : 'image_urls']: uploaded.map(item => item.url),
+        [usesImageInput ? 'image_input' : 'image_urls']: uploaded.map(item => item.url),
         output_format: outputFormat,
         aspect_ratio: aspectRatio,
       };
-  if (model === 'nano-banana-pro') input.resolution = resolution;
+  if (supportsResolution) input.resolution = resolution;
   const requestBody = {
     model,
     input,
   };
   if (kieCallbackUrl) requestBody.callBackUrl = kieCallbackUrl;
-  const payload = await kieRequest('https://api.kie.ai/api/v1/jobs/createTask', {
-    method: 'POST',
-    body: JSON.stringify(requestBody),
-  });
-  const taskId = payload?.data?.taskId;
-  if (!taskId) throw new Error('Kie.ai 未返回 taskId');
-  return {
-    taskId,
+  const requestKie = hasInjectedKieRequest ? runtime.requestKie : kieRequest;
+  const requestFingerprint = createHash('sha256').update(JSON.stringify(requestBody)).digest('hex');
+  const responseMetadata = {
     model: requestBody.model,
     sourceCount: uploaded.length,
     aspectRatio,
     resolution,
     outputFormat,
+    clientRequestId,
     tryonShotSet: mode === 'tryon' ? String(body.tryonShotSet || 'closed') : '',
     tryonZipper: mode === 'tryon' ? lockedTryonZipperState(String(body.tryonShotSet || ''), body.tryonZipper) : '',
   };
+  const now = Date.now();
+  for (const [key, entry] of kieCreateRequestCache) {
+    if (entry.expiresAt <= now) kieCreateRequestCache.delete(key);
+  }
+  const cachedRequest = clientRequestId ? kieCreateRequestCache.get(clientRequestId) : null;
+  if (cachedRequest && cachedRequest.fingerprint !== requestFingerprint) {
+    throw httpError('clientRequestId 已用于不同的生成配置，请创建新的任务版本后重试', 409);
+  }
+  let requestPromise = cachedRequest?.promise || null;
+  const reusedRequest = Boolean(requestPromise);
+  if (!requestPromise) {
+    requestPromise = requestKie('https://api.kie.ai/api/v1/jobs/createTask', {
+      method: 'POST',
+      body: JSON.stringify(requestBody),
+    }).then(payload => {
+      const taskId = payload?.data?.taskId;
+      if (!taskId) throw new Error('Kie.ai 未返回 taskId');
+      return { taskId, ...responseMetadata };
+    });
+    if (clientRequestId) {
+      kieCreateRequestCache.set(clientRequestId, { promise: requestPromise, fingerprint: requestFingerprint, expiresAt: now + kieCreateRequestCacheTtlMs });
+      while (kieCreateRequestCache.size > kieCreateRequestCacheMax) kieCreateRequestCache.delete(kieCreateRequestCache.keys().next().value);
+    }
+  }
+  let result;
+  try {
+    result = await requestPromise;
+  } catch (error) {
+    if (clientRequestId && kieCreateRequestCache.get(clientRequestId)?.promise === requestPromise) kieCreateRequestCache.delete(clientRequestId);
+    throw error;
+  }
+  return {
+    ...result,
+    idempotentReplay: reusedRequest,
+  };
 }
+
+export { buildPrompt, createKieTask };
 
 async function getKieTask(taskId) {
   const payload = await kieRequest(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${encodeURIComponent(taskId)}`);
   const data = payload?.data || {};
   let result = {};
   let requestParams = {};
+  let requestInput = {};
   try {
     result = typeof data.resultJson === 'string' ? JSON.parse(data.resultJson || '{}') : (data.resultJson || {});
   } catch {
@@ -643,6 +832,13 @@ async function getKieTask(taskId) {
     requestParams = typeof rawParams === 'string' ? JSON.parse(rawParams || '{}') : (rawParams || {});
   } catch {
     requestParams = {};
+  }
+  try {
+    requestInput = typeof requestParams.input === 'string'
+      ? JSON.parse(requestParams.input || '{}')
+      : (requestParams.input || {});
+  } catch {
+    requestInput = {};
   }
   const resultUrls = Array.isArray(result.resultUrls) ? result.resultUrls : [];
   const resultImages = data.state === 'success' && resultUrls.length
@@ -658,9 +854,9 @@ async function getKieTask(taskId) {
     failMsg: data.failMsg || '',
     creditsConsumed: data.creditsConsumed ?? null,
     requestModel: requestParams.model || data.model || '',
-    requestResolution: requestParams.input?.resolution || '',
-    requestAspectRatio: requestParams.input?.aspect_ratio || '',
-    requestOutputFormat: requestParams.input?.output_format || '',
+    requestResolution: requestInput.resolution || '',
+    requestAspectRatio: requestInput.aspect_ratio || '',
+    requestOutputFormat: requestInput.output_format || '',
   };
 }
 
@@ -674,11 +870,11 @@ async function handleApi(request, response, pathname) {
       ok: true,
       configured: Boolean(kieApiKey),
       provider: 'Kie.ai',
-      models: ['gpt-image-2-image-to-image', 'google/nano-banana-edit', 'nano-banana-pro'],
+      models: ['gpt-image-2-image-to-image', 'google/nano-banana-edit', 'nano-banana-2', 'nano-banana-pro'],
       identityPreservingModel: identityPreservingKieModel,
       identityPolicy: 'scheme-e',
       nativeFourKValidation: 'server-image-header',
-      enabledModes: ['white', 'tryon', 'detail-workflow', 'product-detail', 'model-master', 'precise-edit'],
+      enabledModes: ['white', 'tryon', 'detail-workflow', 'product-detail-image', 'product-detail', 'model-master', 'precise-edit'],
     });
   }
   if (request.method === 'POST' && pathname === '/api/kie/tasks') {
@@ -746,7 +942,10 @@ const server = http.createServer(async (request, response) => {
   }
 });
 
-server.listen(port, host, () => {
-  console.log(`BJ Studio running at http://${host}:${port}`);
-  console.log(`Kie.ai integration: ${kieApiKey ? 'configured' : 'KIE_API_KEY missing'}`);
-});
+const isDirectEntry = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isDirectEntry) {
+  server.listen(port, host, () => {
+    console.log(`BJ Studio running at http://${host}:${port}`);
+    console.log(`Kie.ai integration: ${kieApiKey ? 'configured' : 'KIE_API_KEY missing'}`);
+  });
+}

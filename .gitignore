@@ -27,3 +27,4 @@ output/
 outputs/
 docs/.lo_profile*/
 docs/.qa_*/
+docs/.render*/

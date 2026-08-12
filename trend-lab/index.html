@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#f7f8fa" />
+  <title>羽绒研究台 | FLY / KID</title>
+  <link rel="stylesheet" href="./styles.css?v=20260811-usability" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="sidebar top-nav" aria-label="研究台导航">
+      <a class="brand" href="#overview" data-nav="overview">
+        <span class="brand-mark" aria-hidden="true"><i></i></span>
+        <span><strong>FLY / KID</strong><small>FASHION INTELLIGENCE</small></span>
+      </a>
+
+      <div class="workspace-switcher">
+        <span class="workspace-icon">雪</span>
+        <span><strong>雪中飞 KID · 2026 秋冬企划</strong><small>儿童羽绒服趋势研究</small></span>
+        <button type="button" class="workspace-badge" data-action="workspace-info" aria-label="查看演示工作空间说明">演示研究平台</button>
+      </div>
+
+      <button class="mobile-nav-toggle" type="button" data-action="toggle-mobile-nav" aria-expanded="false" aria-controls="primary-navigation">菜单</button>
+
+      <nav class="nav-list" id="primary-navigation">
+        <span class="nav-label">研究空间</span>
+        <button class="nav-item is-active" data-nav="overview" type="button"><span class="nav-index">01</span><span>首页</span></button>
+        <button class="nav-item" data-nav="signals" type="button"><span class="nav-index">02</span><span>趋势雷达</span><b id="signal-nav-count">6</b></button>
+        <button class="nav-item" data-nav="inspiration" type="button"><span class="nav-index">03</span><span>灵感库</span><b id="saved-count">03</b></button>
+        <button class="nav-item" data-nav="audience" type="button"><span class="nav-index">04</span><span>人群机会</span></button>
+        <button class="nav-item" data-nav="sources" type="button"><span class="nav-index">05</span><span>采集中心</span></button>
+      </nav>
+
+      <div class="top-nav-actions">
+        <label class="global-search"><span>⌕</span><input id="global-search" type="search" placeholder="搜索灵感、趋势、人群" aria-label="搜索趋势、颜色或场景" /></label>
+        <span class="status-line"><i></i> 演示数据</span>
+        <button class="icon-button" type="button" data-action="briefs" aria-label="研究简报">♧<b id="brief-count">2</b></button>
+        <button class="avatar-button" type="button" data-action="profile" aria-label="当前用户"><img src="./assets/inspiration/model-girl-older-urban.jpg" alt="" /></button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <span id="page-title" class="sr-only">首页</span>
+
+      <div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+      <section class="view is-active" data-view="overview">
+        <div class="hero-panel home-hero">
+          <div class="hero-copy">
+            <p class="eyebrow">2026 秋冬核心判断</p>
+            <h1>轻机能做主线，亮色只点题。</h1>
+            <p class="hero-text">主攻宽松短阔、轻量防风和城市通勤。奶油底色配橙蓝局部，减少大 Logo 和过度装备感。</p>
+            <div class="hero-actions">
+              <button class="button button-primary" type="button" data-nav="signals">查看判断证据 <span>→</span></button>
+              <button class="button button-secondary" type="button" data-action="open-brief">生成设计简报</button>
+            </div>
+          </div>
+          <figure class="hero-visual">
+            <img src="./assets/hero-reference-v3.png" alt="蓝色、橙色与炭黑轻机能羽绒服设计方向" />
+            <figcaption><span>冬季视觉底板</span><strong>轻暖，形更清楚</strong></figcaption>
+          </figure>
+        </div>
+
+        <section class="decision-strip" aria-label="本季设计结论">
+          <header><span>本季结论</span><small>2026 秋冬 / 儿童羽绒服 / 7-12 岁</small></header>
+          <article class="is-leading"><span>主方向</span><strong>轻机能城市层</strong><small>86 信号分，持续上升</small></article>
+          <article><span>关键版型</span><strong>宽松短阔</strong><small>控制蓬松，可叠穿</small></article>
+          <article><span>目标人群</span><strong>上学轻行动</strong><small>7-12 岁城市通勤</small></article>
+          <article class="is-avoid"><span>暂不建议</span><strong>整件高饱和</strong><small>避免大 Logo 与装备堆叠</small></article>
+          <button type="button" data-nav="signals">完整证据 <span>→</span></button>
+        </section>
+
+        <section class="collection-pulse" aria-label="今日自动采集摘要">
+          <div class="collection-pulse-title"><span>今日自动采集</span><strong>来源更新已经进入分析队列</strong><small>演示批次，所有结果需人工审核</small></div>
+          <div class="collection-pulse-metrics"><span><b data-crawl-stat="evidence">38</b><small>新增证据</small></span><span><b data-crawl-stat="images">91</b><small>新增图片</small></span><span><b data-crawl-stat="deduped">68</b><small>去重保留</small></span><span><b data-crawl-stat="review">17</b><small>等待审核</small></span></div>
+          <div class="collection-pipeline-mini" aria-label="采集处理流程"><span>抓取</span><i></i><span>去重</span><i></i><span>AI识别</span><i></i><span>人工审核</span></div>
+          <button type="button" data-nav="sources">查看采集中心 →</button>
+        </section>
+
+        <div class="home-lower">
+          <section class="home-signal-panel">
+            <div class="section-intro compact-intro">
+              <div><h2>本季设计动作</h2><p class="panel-subtitle">三条结论已经足够进入款式讨论</p></div>
+              <button class="text-link" type="button" data-nav="signals">查看全部信号 <span>→</span></button>
+            </div>
+            <div class="signal-grid" id="overview-signals"></div>
+          </section>
+          <section class="moodboard-panel" aria-labelledby="moodboard-title">
+            <div class="moodboard-head"><div><strong id="moodboard-title">支持结论的灵感</strong><span>/ MOODBOARD</span></div><button class="text-link" type="button" data-nav="inspiration">进入灵感库 <span>→</span></button></div>
+            <div class="moodboard-content">
+              <div class="moodboard-grid">
+                <img class="moodboard-collage" src="./assets/moodboard-reference-v2.png" alt="奶油色羽绒服、冰川、羽绒、岩石与冰裂纹材质情绪板" />
+              </div>
+              <div class="moodboard-legend"><span><i class="legend-icon nature">✣</i>自然回归<small>NATURE</small></span><span><i class="legend-icon tech">⌁</i>轻量科技<small>TECH</small></span><span><i class="legend-icon relaxed">◌</i>松弛廓形<small>RELAXED</small></span><span><i class="legend-icon urban">⌂</i>城市通勤<small>URBAN</small></span></div>
+            </div>
+          </section>
+        </div>
+
+        <section class="trend-chart-section" aria-labelledby="trend-chart-title">
+          <div class="chart-intro">
+            <h2 id="trend-chart-title">轻机能连续领先，亮色作为跟进。</h2>
+            <p>过去六个观察窗口的演示指数。轻量通勤保持领先，结构信号稳定，亮色增速明显但仍适合局部使用。</p>
+            <div class="chart-legend" aria-label="图表图例"><span><i class="legend-shape legend-shape-blue"></i>轻机能城市层</span><span><i class="legend-shape legend-shape-orange"></i>柔和亮色点题</span><span><i class="legend-shape legend-shape-green"></i>结构先于装饰</span></div>
+          </div>
+          <div class="chart-layout">
+            <div class="bar-chart" role="img" aria-label="六个观察窗口中三条羽绒服趋势信号的样例指数对比">
+              <div class="chart-scale" aria-hidden="true"><span>100</span><span>80</span><span>60</span><span>40</span><span>20</span><span>0</span></div>
+              <div class="chart-plot">
+                <span class="chart-gridline chart-gridline-1"></span><span class="chart-gridline chart-gridline-2"></span><span class="chart-gridline chart-gridline-3"></span><span class="chart-gridline chart-gridline-4"></span><span class="chart-gridline chart-gridline-5"></span>
+                <div class="chart-bars">
+                  <div class="bar-group"><div class="bar-columns"><span class="chart-bar chart-bar-blue" style="--bar-value:48"><b>48</b></span><span class="chart-bar chart-bar-orange" style="--bar-value:35"><b>35</b></span><span class="chart-bar chart-bar-green" style="--bar-value:54"><b>54</b></span></div><small>4月</small></div>
+                  <div class="bar-group"><div class="bar-columns"><span class="chart-bar chart-bar-blue" style="--bar-value:58"><b>58</b></span><span class="chart-bar chart-bar-orange" style="--bar-value:42"><b>42</b></span><span class="chart-bar chart-bar-green" style="--bar-value:60"><b>60</b></span></div><small>5月</small></div>
+                  <div class="bar-group"><div class="bar-columns"><span class="chart-bar chart-bar-blue" style="--bar-value:64"><b>64</b></span><span class="chart-bar chart-bar-orange" style="--bar-value:53"><b>53</b></span><span class="chart-bar chart-bar-green" style="--bar-value:66"><b>66</b></span></div><small>6月</small></div>
+                  <div class="bar-group"><div class="bar-columns"><span class="chart-bar chart-bar-blue" style="--bar-value:71"><b>71</b></span><span class="chart-bar chart-bar-orange" style="--bar-value:58"><b>58</b></span><span class="chart-bar chart-bar-green" style="--bar-value:70"><b>70</b></span></div><small>7月</small></div>
+                  <div class="bar-group"><div class="bar-columns"><span class="chart-bar chart-bar-blue" style="--bar-value:78"><b>78</b></span><span class="chart-bar chart-bar-orange" style="--bar-value:63"><b>63</b></span><span class="chart-bar chart-bar-green" style="--bar-value:74"><b>74</b></span></div><small>8月上</small></div>
+                  <div class="bar-group is-current"><div class="bar-columns"><span class="chart-bar chart-bar-blue" style="--bar-value:86"><b>86</b></span><span class="chart-bar chart-bar-orange" style="--bar-value:72"><b>72</b></span><span class="chart-bar chart-bar-green" style="--bar-value:76"><b>76</b></span></div><small>8月下</small></div>
+                </div>
+              </div>
+            </div>
+            <aside class="chart-note"><span class="chart-note-label">设计动作</span><strong>先做一款轻量通勤版。</strong><p>宽松短阔，可叠穿。亮色放在拉链、帽绳或内里，不做整件高饱和。</p><div class="chart-note-stat"><span>最新领先值</span><b>86</b><small>演示指数</small></div><button class="text-link" type="button" data-nav="signals">查看全部信号 <span>↗</span></button></aside>
+          </div>
+        </section>
+
+        <section class="research-strip">
+          <div class="research-strip-copy">
+            <h2>把结论带入设计简报。</h2>
+            <p>选择趋势、图片和人群，生成带证据的款式判断，再决定是否进入生图工作区。</p>
+            <button class="button button-dark" type="button" data-action="open-brief">生成一个示例简报</button>
+          </div>
+          <div class="mini-flow" aria-label="研究工作流">
+            <span class="flow-step is-done"><b>1</b><strong>发现</strong><small>趋势信号</small></span>
+            <span class="flow-line"></span>
+            <span class="flow-step is-done"><b>2</b><strong>拆解</strong><small>设计属性</small></span>
+            <span class="flow-line"></span>
+            <span class="flow-step"><b>3</b><strong>判断</strong><small>人群机会</small></span>
+            <span class="flow-line"></span>
+            <span class="flow-step"><b>4</b><strong>行动</strong><small>设计简报</small></span>
+          </div>
+        </section>
+        <footer class="site-footer"><span>© 2026 FLY / KID · 内部研究平台</span><span>仅限内部使用</span></footer>
+      </section>
+
+      <section class="view" data-view="signals">
+        <div class="page-heading">
+          <div><p class="eyebrow">TREND RADAR</p><h1>一条趋势，带着完整证据。</h1><p>强度、环比、置信度、生命周期、证据量和更新时间同时展示，避免只看一个高分。</p></div>
+          <button class="button button-primary" type="button" data-action="scan">刷新本季信号</button>
+        </div>
+        <div class="signal-toolbar"><div class="segmented-control" role="tablist" aria-label="信号阶段"><button class="is-active" role="tab" aria-selected="true" type="button" data-signal-tab="all">全部 6</button><button role="tab" aria-selected="false" type="button" data-signal-tab="rising">上升 2</button><button role="tab" aria-selected="false" type="button" data-signal-tab="steady">稳定 2</button><button role="tab" aria-selected="false" type="button" data-signal-tab="watch">待验证 2</button></div><span class="source-note">演示更新 10:30 · 4 类来源</span></div>
+        <div class="signals-layout"><div class="signal-list" id="signal-list"></div><aside class="signal-detail" id="signal-detail"></aside></div>
+      </section>
+
+      <section class="view" data-view="inspiration">
+        <div class="page-heading inspiration-heading">
+          <div><p class="eyebrow">INSPIRATION LIBRARY</p><h1>图片入库前，先完成分析与审核。</h1><p>自动采集、哈希去重、AI标签、版权判断和人工审核形成一条可追溯记录。</p></div>
+          <div class="heading-actions"><button class="button button-secondary" type="button" data-action="import-url">导入链接</button><button class="button button-primary" type="button" data-action="open-brief">从选中图片生成简报 <b id="selected-count">0</b></button></div>
+        </div>
+        <section class="ingestion-overview" aria-label="灵感采集分析摘要">
+          <div class="ingestion-copy"><span>本批 AI 分析结论</span><h2>短阔箱型、钴蓝点缀和轻量面料同时升温。</h2><p>演示批次来自内部 DAM 与授权来源摘要。图片版权状态不会因 AI 识别而自动改变。</p><div class="ingestion-actions"><button type="button" data-nav="sources">查看采集任务</button><button type="button" data-action="review-queue">批量审核图片</button></div></div>
+          <div class="ingestion-bars" role="img" aria-label="演示批次图片标签分布"><span><small>短阔箱型</small><i style="--value:76%"></i><b>76</b></span><span><small>轻量面料</small><i style="--value:68%"></i><b>68</b></span><span><small>钴蓝点缀</small><i style="--value:54%"></i><b>54</b></span><span><small>城市通勤</small><i style="--value:49%"></i><b>49</b></span></div>
+          <div class="ingestion-stats"><span><b data-crawl-stat="images">91</b><small>采集图片</small></span><span><b data-crawl-stat="deduped">68</b><small>去重保留</small></span><span><b data-crawl-stat="review">17</b><small>等待审核</small></span></div>
+        </section>
+        <div class="inspiration-toolbar"><label class="library-search"><span>⌕</span><input id="library-search" type="search" placeholder="搜索颜色、面料、场景、廓形" aria-label="搜索灵感图片" /></label><div class="tag-filter" id="tag-filter"></div><div class="review-toggle" role="group" aria-label="图片审核状态"><button class="is-active" type="button" data-review-filter="all">全部</button><button type="button" data-review-filter="pending">待审核</button></div><span class="result-count" id="result-count">6 张样例</span></div>
+        <div class="inspiration-layout"><div class="image-grid" id="image-grid"></div><aside class="selection-panel" id="selection-panel"><div class="selection-empty"><span class="selection-mark">+</span><h3>先选几张图</h3><p>建议选择 2-4 张，分别代表廓形、材质和场景。</p></div></aside></div>
+      </section>
+
+      <section class="view" data-view="audience">
+        <div class="page-heading"><div><p class="eyebrow">AUDIENCE OPPORTUNITIES</p><h1>同一件羽绒服，四种购买理由。</h1><p>人群不是标签，而是设计取舍的顺序。</p></div><button class="button button-primary" type="button" data-action="audience-brief" data-id="audience-02">创建核心人群简报</button></div>
+        <div class="audience-grid" id="audience-grid"></div>
+        <section class="audience-evidence" id="audience-evidence" aria-label="人群机会演示数据"></section>
+        <section class="audience-compare"><div class="section-intro"><div><p class="eyebrow">DECISION MAP</p><h2>先满足谁，再兼顾谁</h2></div><span class="section-note">演示矩阵，不代表真实销量</span></div><div class="decision-map" id="decision-map"></div></section>
+      </section>
+
+      <section class="view" data-view="sources">
+        <div class="page-heading source-heading"><div><p class="eyebrow">COLLECTION CENTER</p><h1>自动采集，结果进入审核。</h1><p>统一管理抓取、授权导入、去重、AI识别、版权检查和证据入库。等待授权的来源不会自动运行。</p></div><div class="heading-actions"><button class="button button-secondary" type="button" data-action="source-help">接入原则</button><button class="button button-primary" type="button" data-action="run-crawl">立即运行</button></div></div>
+        <section class="collection-workbench" aria-labelledby="collection-workbench-title">
+          <div class="collection-workbench-head"><div><span>演示批次</span><h2 id="collection-workbench-title">从来源到可用证据</h2><p>自动化负责重复工作，趋势发布、结构细节和版权范围由人工确认。</p></div><div class="collection-workbench-stats"><span><b data-crawl-stat="evidence">38</b><small>新增证据</small></span><span><b data-crawl-stat="images">91</b><small>新增图片</small></span><span><b data-crawl-stat="deduped">68</b><small>去重保留</small></span><span><b data-crawl-stat="review">17</b><small>等待审核</small></span></div></div>
+          <div class="collection-pipeline" aria-label="采集处理阶段"><span class="is-done"><b>抓取</b><small>API、快照、内部同步</small></span><i></i><span class="is-done"><b>去重</b><small>文件与内容哈希</small></span><i></i><span class="is-done"><b>AI识别</b><small>标签、色卡、OCR</small></span><i></i><span class="is-current"><b>人工审核</b><small>结构、版权、结论</small></span><i></i><span><b>证据入库</b><small>关联趋势和版本</small></span></div>
+          <div class="crawl-job-head"><div><h3>采集任务</h3><p>示例运行记录，点击可查看访问边界和失败处理。</p></div><button type="button" data-action="review-queue">审核待处理图片 →</button></div>
+          <div class="crawl-job-list" id="crawl-job-list"></div>
+        </section>
+
+        <section class="connector-catalog" aria-labelledby="connector-title">
+          <div class="connector-heading"><h2 id="connector-title">连接器与数据源</h2><p>22 个来源按自动接入、人工快照和商业授权分级管理。</p></div>
+          <div class="source-summary"><article><span>来源模块</span><strong>22</strong><small>覆盖需求、零售与设计</small></article><article><span>专业趋势平台</span><strong>10</strong><small>全球前瞻与国内设计资讯</small></article><article><span>人工快照</span><strong>5</strong><small>保留页面时间与截图</small></article><article><span>授权接入</span><strong>13</strong><small>平台账户或商业订阅</small></article></div>
+          <section class="source-evidence" aria-labelledby="source-evidence-title">
+            <div class="source-evidence-intro"><span>证据链</span><h2 id="source-evidence-title">从外部热度到商品判断</h2><p>单个来源只能产生线索。至少跨两层重复出现，并通过内部数据或人工复核，才能升级为已验证信号。</p></div>
+            <div class="source-flow" role="img" aria-label="五层趋势证据结构">
+              <article><b>01</b><strong>需求搜索</strong><small>Google 与 Pinterest</small><em>3 个模块</em></article>
+              <article><b>02</b><strong>社交创意</strong><small>TikTok 与品牌内容</small><em>2 个模块</em></article>
+              <article><b>03</b><strong>童装零售</strong><small>榜单、价格、尺码</small><em>4 个模块</em></article>
+              <article><b>04</b><strong>专业趋势</strong><small>秀场、色彩、预测与童装</small><em>11 个模块</em></article>
+              <article class="is-core"><b>05</b><strong>内部验证</strong><small>SKU、订单与内容</small><em>2 个模块</em></article>
+            </div>
+          </section>
+          <div class="source-toolbar"><div class="segmented-control" role="tablist" aria-label="来源接入方式"><button type="button" data-source-filter="all">全部来源</button><button class="is-active" type="button" data-source-filter="professional">专业资讯</button><button type="button" data-source-filter="auto">自动接入</button><button type="button" data-source-filter="snapshot">人工快照</button><button type="button" data-source-filter="licensed">授权接入</button></div><span class="source-note" id="source-result-count">10 个专业资讯平台</span></div>
+          <div class="source-list" id="source-list"></div>
+          <div class="policy-callout"><strong>图片使用原则</strong><p>研究参考与生产素材分开。没有来源、作者或使用范围的图片，只能留在研究区，不能导出或自动进入生图任务。</p><a href="./DATA_SOURCES_PLAN.md" target="_blank" rel="noreferrer">打开完整数据来源规划 ↗</a></div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-root" id="modal-root" hidden></div>
+  <script src="./app.js?v=20260811-usability"></script>
+</body>
+</html>

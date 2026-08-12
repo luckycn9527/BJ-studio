@@ -1,0 +1,10 @@
+<template>
+  <BeijiFeaturePage
+    eyebrow="营销内容"
+    title="营销素材"
+    description="围绕商品卖点生成电商主图、活动横幅与社交传播素材，保持品牌视觉一致。"
+    action-text="创建营销素材"
+    empty-title="还没有营销素材"
+    empty-description="选择商品和投放渠道，开始生成适配尺寸的营销内容。"
+  />
+</template>

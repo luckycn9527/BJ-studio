@@ -30,6 +30,11 @@
     "language": "zh-CN",
     "type": "plain-text",
     "file": "templates/h1-white-product-prompt.zh-CN.txt",
+    "viewFiles": {
+      "front": "templates/h1-white-product-prompt.zh-CN.txt",
+      "left": "templates/h1-white-product-left-view-prompt.zh-CN.txt",
+      "back": "templates/h1-white-product-back-view-prompt.zh-CN.txt"
+    },
     "containsPlaceholders": false,
     "containsProductSpecificValues": false,
     "showResolvedPromptBeforeSubmit": true

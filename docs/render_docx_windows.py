@@ -202,8 +202,12 @@ def convert_to_pdf(
 
     # Try direct DOC(X) -> PDF
     cmd_pdf = [
-        "soffice",
+        r"C:\Program Files\LibreOffice\program\soffice.com",
         "-env:UserInstallation=" + Path(user_profile).resolve().as_uri(),
+        "--nologo",
+        "--nodefault",
+        "--nolockcheck",
+        "--nofirststartwizard",
         "--invisible",
         "--headless",
         "--norestore",
@@ -230,8 +234,12 @@ def convert_to_pdf(
 
     # Fallback: DOCX -> ODT, then ODT -> PDF
     cmd_odt = [
-        "soffice",
+        r"C:\Program Files\LibreOffice\program\soffice.com",
         "-env:UserInstallation=" + Path(user_profile).resolve().as_uri(),
+        "--nologo",
+        "--nodefault",
+        "--nolockcheck",
+        "--nofirststartwizard",
         "--invisible",
         "--headless",
         "--norestore",
@@ -248,8 +256,12 @@ def convert_to_pdf(
 
     if exists(odt_path):
         cmd_odt_pdf = [
-            "soffice",
+            r"C:\Program Files\LibreOffice\program\soffice.com",
             "-env:UserInstallation=" + Path(user_profile).resolve().as_uri(),
+            "--nologo",
+            "--nodefault",
+            "--nolockcheck",
+            "--nofirststartwizard",
             "--invisible",
             "--headless",
             "--norestore",

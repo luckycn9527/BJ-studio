@@ -185,10 +185,17 @@ enforceFirstReleaseChannels();
 
 function persistAdmin(module = '', action = '', target = '', details = {}) {
   if (!adminStore) return;
-  adminStore.set('adminChannels', adminChannels);
-  adminStore.set('adminWorkflows', adminWorkflows);
-  adminStore.set('adminTemplates', adminTemplates);
-  adminStore.set('brandProducts', adminBrandProducts);
+  const namespaces = {
+    adminChannels,
+    adminWorkflows,
+    adminTemplates,
+    brandProducts: adminBrandProducts
+  };
+  if (adminStore.setMany) {
+    adminStore.setMany(namespaces, action ? { module: module || '后台', action, target, details } : null);
+    return;
+  }
+  Object.entries(namespaces).forEach(([namespace, value]) => adminStore.set(namespace, value));
   if (action) adminStore.record(module || '后台', action, target, details);
 }
 

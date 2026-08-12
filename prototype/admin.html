@@ -71,7 +71,18 @@
   <div id="admin-modal-root"></div>
   <div id="admin-toast-region" class="toast-region" aria-live="polite"></div>
   <script src="./lucide.min.js"></script>
-  <script src="./demo-store.js"></script>
-  <script src="./admin.js"></script>
+  <script src="./demo-store.js?v=20260812-indexeddb1"></script>
+  <script>
+    (async () => {
+      if (window.FlyKidStore?.ready) await window.FlyKidStore.ready();
+      const script = document.createElement('script');
+      script.src = './admin.js?v=20260812-indexeddb1';
+      script.onerror = () => {
+        const region = document.getElementById('admin-toast-region');
+        if (region) region.textContent = '管理后台加载失败，请刷新页面重试。';
+      };
+      document.body.appendChild(script);
+    })();
+  </script>
 </body>
 </html>

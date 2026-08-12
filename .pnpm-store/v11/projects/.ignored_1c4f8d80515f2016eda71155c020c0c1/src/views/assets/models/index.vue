@@ -1,0 +1,11 @@
+<template>
+  <BeijiFeaturePage
+    kind="asset"
+    eyebrow="模特资产"
+    title="模特资产"
+    description="管理企业可复用的模特形象、授权信息和适用标签。"
+    action-text="添加模特"
+    empty-title="还没有模特资产"
+    empty-description="添加合规的模特素材，以便在智能试穿任务中复用。"
+  />
+</template>

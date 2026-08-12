@@ -1,0 +1,11 @@
+<template>
+  <BeijiFeaturePage
+    kind="asset"
+    eyebrow="场景资产"
+    title="场景资产"
+    description="沉淀品牌常用场景、背景模板与视觉风格，供生成任务统一使用。"
+    action-text="添加场景"
+    empty-title="还没有场景资产"
+    empty-description="添加品牌场景模板，提升批量生成素材的一致性。"
+  />
+</template>

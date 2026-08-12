@@ -1,0 +1,10 @@
+<template>
+  <BeijiFeaturePage
+    eyebrow="场景化生成"
+    title="商品场景图"
+    description="根据商品特征与品牌调性，快速生成适合详情页、广告和社交媒体的场景图。"
+    action-text="生成场景图"
+    empty-title="为商品创建展示场景"
+    empty-description="可选择已有场景模板，也可以通过提示词描述想要的画面。"
+  />
+</template>
