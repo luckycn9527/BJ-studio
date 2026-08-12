@@ -8,13 +8,15 @@ const projectDir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const sourcePath = process.argv[2] || 'C:\\Users\\admin\\AppData\\Local\\Temp\\113b3711a23a47ca8243865f908bea92.png';
 const outputDir = process.argv[3] || path.join(projectDir, 'output', 'kie-puffer-volume-smoothing-20260812-v2');
 const requestedMode = String(process.argv[4] || 'volume');
-const runMode = ['top-repair', 'extra-volume', 'reference-plush', 'fullness-repair', 'wrinkle-polish', 'wrinkle-final', 'crease-reference'].includes(requestedMode) ? requestedMode : 'volume';
+const runMode = ['top-repair', 'extra-volume', 'reference-plush', 'fullness-repair', 'wrinkle-polish', 'wrinkle-final', 'crease-reference', 'annotation-repair'].includes(requestedMode) ? requestedMode : 'volume';
 const geometryReferencePath = process.argv[5] || '';
 const promptPath = path.join(outputDir, 'prompt.txt');
 const manifestPath = path.join(outputDir, 'task.json');
 const outputStem = path.join(outputDir,
   runMode === 'top-repair'
     ? 'gray_blue_puffer_fuller_smoother_original_top_repaired_nano_banana_pro_2k'
+    : runMode === 'annotation-repair'
+      ? 'gray_blue_puffer_high_loft_annotation_guided_smooth_nano_banana_pro_2k'
     : runMode === 'crease-reference'
       ? 'gray_blue_puffer_high_loft_targeted_crease_removed_nano_banana_pro_2k'
     : runMode === 'wrinkle-final'
@@ -238,8 +240,35 @@ Fail if the chest crease remains visible; fail if a true seam moves or disappear
 OUTPUT
 Return one complete 2:3 edited photograph only. The chest is now one continuous high rounded dome, the sleeve chambers are clean uninterrupted high-loft forms, authentic stitching remains exact, and all other content matches Image 1.`;
 
+const annotationRepairPrompt = `Use case: precise-object-edit / annotation-guided garment retouch.
+Asset type: final premium e-commerce close-up of a very-high-fill down puffer jacket.
+
+IMAGE ROLES — STRICT
+- Image 1 is the clean unmarked edit target and the absolute authority for every output pixel, including the model, pale gray-blue coat, high-fill volume, garment construction, authentic seams, crop, lighting and background.
+- Image 2 is an annotated duplicate used ONLY as a visual map of the defects to remove. Its red boxes, red strokes, red arrow, English labels and black instruction banner are editing markup, not scene content. Never copy, retain, faintly ghost, reflect or reproduce any red/black annotation, text, box, arrow or tint in the output.
+
+CHEST RETOUCH — FOLLOW THE RED MAP
+In Image 2, the red stroke and arrow identify the free-standing vertical crease on Image 1's upper chest. This crease is NOT a seam. Remove the entire marked crease from its top dimple below the hood through its long dark valley and branching lower ripples. Fill and reconstruct the marked chest area as one uninterrupted, broadly convex, evenly down-supported pale gray-blue panel. The result must have no line, groove, dent, dimple, shadow valley or loose ripple where the red stroke points. Preserve the true curved armhole/shoulder seam to the right of the red mark and all real horizontal quilting stitches.
+
+SLEEVE RETOUCH — FOLLOW THE RED MAP
+In Image 2, the dashed red sleeve box and three red guide strokes identify unwanted vertical waviness on Image 1. Remove all corresponding long soft waves, vertical bands, troughs, dents and loose shell ripples across the upper and lower sleeve chamber faces. Rebuild those faces as clean, continuous, deeply padded pillowy forms with uniform internal down support. Preserve only the authentic curved armhole seam and horizontal quilting stitches, with a hairline-width soft compression immediately beside them.
+
+SURFACE STANDARD
+The chest and sleeve chamber centers must be 99% calm, smooth and continuously curved at full 2K inspection. Smooth them by evenly redistributing fill and gently tensioning the real nylon shell. Preserve fine fabric microtexture and subtle broad same-color tonal gradients. Do not blur, smear, denoise, airbrush, flatten, paint over, or erase real shell texture.
+
+LOCK CURRENT VOLUME AND DESIGN
+Preserve Image 1's exact very-high-fill thickness, shoulder crown, sleeve diameter, chest depth, outer silhouette, broad convex curvature, hood/collar and garment identity. Preserve every authentic seam path, endpoint, baffle count, stitch spacing, front placket and visible component. Do not flatten, shrink, overinflate, move seams, add a pocket, cuff or panel, or import any construction from another garment.
+
+ABSOLUTE INVARIANTS
+Keep Image 1's person fragment, skin and hair boundary, pose, anatomy, camera, perspective, crop, off-white background, exposure, shadows, exact pale gray-blue color, neutral white balance, semi-matte sheen and image dimensions unchanged. No logo, text, object, border, watermark, anatomy change, zoom, pan, rotation or reframing. Output must contain zero red or black annotation artifacts and zero added writing.
+
+FINAL INSPECTION
+Return one complete clean 2:3 edited photograph only, never an annotated image. Compare against Image 2 only to confirm every red-marked defect has disappeared. Compare against Image 1 to confirm all unmarked content, authentic seams, high loft, color, material, person, crop and background remain unchanged. The result fails if the marked chest crease remains visible or the marked sleeve waves remain visible.`;
+
 const prompt = runMode === 'top-repair'
   ? topRepairPrompt
+  : runMode === 'annotation-repair'
+    ? annotationRepairPrompt
   : runMode === 'crease-reference'
     ? creaseReferencePrompt
   : runMode === 'wrinkle-final'
@@ -375,7 +404,7 @@ try { manifest = JSON.parse(await fs.readFile(manifestPath, 'utf8')); } catch {}
 if (manifest.state !== 'success' || !manifest.output?.file) {
   if (!manifest.taskId || ['fail', 'failed', 'error'].includes(manifest.state)) {
     const source = await upload(sourcePath, apiKey);
-    const geometryReference = ['top-repair', 'reference-plush', 'fullness-repair', 'crease-reference'].includes(runMode)
+    const geometryReference = ['top-repair', 'reference-plush', 'fullness-repair', 'crease-reference', 'annotation-repair'].includes(runMode)
       ? await upload(geometryReferencePath, apiKey)
       : null;
     const created = await request('https://api.kie.ai/api/v1/jobs/createTask', apiKey, {
@@ -407,6 +436,8 @@ if (manifest.state !== 'success' || !manifest.output?.file) {
         : null,
       referenceRole: runMode === 'reference-plush'
         ? 'fullness-only'
+        : runMode === 'annotation-repair'
+          ? 'annotation-only'
         : runMode === 'crease-reference'
           ? 'smoothness-only'
         : ['top-repair', 'fullness-repair'].includes(runMode)
